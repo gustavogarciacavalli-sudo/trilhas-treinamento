@@ -15,15 +15,24 @@ export function BrandLogo({
   compact = false,
   className,
 }: BrandLogoProps) {
+  const hasCustomImage = Boolean(siteTheme.logo.imageUrl);
+
   const content = (
     <div className={cn("inline-flex items-center gap-2.5 group", className)}>
-      <div className="btn-cosmic flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-primary-foreground transition-transform duration-200 group-hover:scale-105">
+      <div
+        className={cn(
+          "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105",
+          hasCustomImage
+            ? "border border-primary/30 bg-card/90 shadow-[0_0_20px_var(--primary-glow)]"
+            : "btn-cosmic text-primary-foreground"
+        )}
+      >
         {siteTheme.logo.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={siteTheme.logo.imageUrl}
             alt={siteTheme.logo.imageAlt}
-            className="h-5 w-5 object-contain"
+            className="h-6 w-6 object-contain"
           />
         ) : (
           <svg
@@ -45,9 +54,9 @@ export function BrandLogo({
 
       {!compact && (
         <div className="flex flex-col">
-          <span className="text-[20px] font-bold tracking-[-0.055em] text-foreground leading-none">
+          <span className="text-[19px] font-bold tracking-[-0.045em] text-foreground leading-none">
             {siteTheme.brand.wordmarkPrefix}
-            <b className="font-bold text-accent-foreground">
+            <b className="font-bold text-cosmic-gradient">
               {siteTheme.brand.wordmarkAccent}
             </b>
           </span>

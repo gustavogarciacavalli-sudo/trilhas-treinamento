@@ -45,7 +45,7 @@
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
     scrollbar-width: thin;
-    scrollbar-color: rgba(139, 70, 255, 0.34) transparent;
+    scrollbar-color: color-mix(in srgb, var(--primary) 38%, transparent) transparent;
   }
 
   ::-webkit-scrollbar {
@@ -55,7 +55,7 @@
 
   ::-webkit-scrollbar-thumb {
     border-radius: 9999px;
-    background: rgba(139, 70, 255, 0.34);
+    background: color-mix(in srgb, var(--primary) 38%, transparent);
   }
 
   body {

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 56" fill="none">
+  <!-- Perna direita do V: seta ascendente azul ciano Vendpago (#1CACE4) -->
+  <path
+    d="M22.5 36.2L41.8 11.4L36.2 9.8L53.5 3.5L51.4 21.6L46.3 17.7L28.8 43.2L22.5 36.2Z"
+    fill="#1CACE4"
+  />
+  <!-- Perna esquerda do V: cartão inclinado azul marinho Vendpago (#16548A) -->
+  <g transform="rotate(-43 21 37)">
+    <rect x="7" y="28" width="25" height="16.5" rx="2.6" fill="#16548A" />
+    <!-- Faixa magnética superior clara -->
+    <rect x="7" y="31.2" width="25" height="2.6" fill="#E6F7FD" />
+    <!-- Detalhe do chip/cartão -->
+    <rect x="10.2" y="36.4" width="5.6" height="3.6" rx="0.9" fill="#8AD8F5" />
+  </g>
+</svg>

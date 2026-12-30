@@ -1,8 +1,9 @@
 /**
- * ARQUIVO ÚNICO DE TEMA E IDENTIDADE VISUAL
+ * ARQUIVO ÚNICO DE TEMA E IDENTIDADE VISUAL — VENDPAGO ACADEMY
  * ----------------------------------------------------------------------------
- * Inspirado em estética SaaS dark-first de alto contraste (estilo recorrente.cv).
- * Para reutilizar todo o sistema visual em um segundo site, edite apenas este arquivo.
+ * Estética SaaS dark-first (estilo recorrente.cv) nos tons oficiais de azul
+ * Vendpago (#1CACE4 ciano ascendente + #16548A azul marinho institucional).
+ * Para reutilizar em um segundo site, edite exclusivamente este arquivo.
  */
 
 export interface ThemePalette {
@@ -58,10 +59,10 @@ export interface SiteThemeConfig {
     copyrightYear: number;
   };
   logo: {
-    /** Se preenchido (ex.: "/logo.svg"), renderiza imagem em vez do símbolo vetorial */
+    /** Caminho do símbolo vetorial da marca */
     imageUrl?: string;
     imageAlt: string;
-    /** Caminhos SVG internos (viewBox 0 0 24 24) */
+    /** Fallback SVG interno (viewBox 0 0 24 24) caso imageUrl não seja definido */
     svgPaths: string[];
   };
   radius: string;
@@ -74,23 +75,23 @@ export interface SiteThemeConfig {
 export const siteTheme: SiteThemeConfig = {
   defaultMode: "dark",
   brand: {
-    name: "trilha.pro",
-    wordmarkPrefix: "trilha",
-    wordmarkAccent: ".pro",
-    shortName: "trilha.pro",
-    badge: "Treinamento Oficial por Kit",
-    heroTitleLine1: "Domínio",
-    heroTitleHighlight: "Sob Medida.",
+    name: "Vendpago Academy",
+    wordmarkPrefix: "Vendpago",
+    wordmarkAccent: " Academy",
+    shortName: "Vendpago",
+    badge: "Vendpago Academy • Treinamento Oficial",
+    heroTitleLine1: "Vendpago",
+    heroTitleHighlight: "Academy.",
     tagline:
-      "Uma conta para acessar suas trilhas em vídeo no computador e no celular, liberadas conforme os kits adquiridos.",
+      "Capacitação prática em vídeo para instalar, operar e escalar com segurança — liberada conforme os kits adquiridos.",
     description:
-      "Plataforma oficial de capacitação técnica em vídeo com liberação cumulativa por kits.",
-    footerNote: "Acesso autenticado e protegido por Kit via RLS.",
+      "Plataforma oficial de trilhas de treinamento em vídeo da Vendpago Academy com liberação cumulativa por kits.",
+    footerNote: "Treinamento oficial protegido por Kit.",
     copyrightYear: 2026,
   },
   logo: {
-    imageUrl: undefined,
-    imageAlt: "Logo trilha.pro",
+    imageUrl: "/vendpago-mark.svg",
+    imageAlt: "Logo Vendpago Academy",
     svgPaths: [
       "M12 2L3 7l9 5 9-5-9-5z",
       "M3 12l9 5 9-5",
@@ -100,76 +101,76 @@ export const siteTheme: SiteThemeConfig = {
   radius: "1.125rem",
   colors: {
     dark: {
-      background: "#090813",
-      foreground: "#fcfbff",
-      card: "#12101f",
-      cardForeground: "#fcfbff",
-      popover: "#141124",
-      popoverForeground: "#fcfbff",
-      primary: "#8b46ff",
+      background: "#060b14",
+      foreground: "#f5faff",
+      card: "#0c1626",
+      cardForeground: "#f5faff",
+      popover: "#0e192b",
+      popoverForeground: "#f5faff",
+      primary: "#1cace4",
       primaryForeground: "#ffffff",
-      primaryGradientFrom: "#994eff",
-      primaryGradientTo: "#631ef0",
-      primaryGlow: "rgba(120, 42, 255, 0.34)",
-      textGradientFrom: "#e8cbff",
-      textGradientVia: "#b675ff",
-      textGradientTo: "#7534ff",
-      cardGlow: "rgba(151, 77, 255, 0.20)",
-      nebulaPrimary: "rgba(116, 46, 255, 0.20)",
-      nebulaSecondary: "rgba(113, 55, 239, 0.10)",
-      starColor: "#ceb1ff",
-      secondary: "#1b1730",
-      secondaryForeground: "#f3efff",
-      muted: "#18152b",
-      mutedForeground: "#b3afc6",
-      accent: "#231a3d",
-      accentForeground: "#c69eff",
+      primaryGradientFrom: "#1cace4",
+      primaryGradientTo: "#16548a",
+      primaryGlow: "rgba(28, 172, 228, 0.32)",
+      textGradientFrom: "#9be7ff",
+      textGradientVia: "#1cace4",
+      textGradientTo: "#2673b8",
+      cardGlow: "rgba(28, 172, 228, 0.18)",
+      nebulaPrimary: "rgba(28, 172, 228, 0.18)",
+      nebulaSecondary: "rgba(22, 84, 138, 0.22)",
+      starColor: "#7dd8fa",
+      secondary: "#122136",
+      secondaryForeground: "#e6f4ff",
+      muted: "#101d30",
+      mutedForeground: "#9bb3cc",
+      accent: "#112844",
+      accentForeground: "#53c8f5",
       destructive: "#ef4444",
       destructiveForeground: "#fef2f2",
       success: "#10b981",
       successForeground: "#ecfdf5",
       warning: "#f59e0b",
       warningForeground: "#451a03",
-      border: "rgba(255, 255, 255, 0.09)",
-      borderHighlight: "rgba(167, 119, 255, 0.32)",
-      input: "rgba(168, 153, 206, 0.26)",
-      ring: "#a26bff",
+      border: "rgba(148, 197, 238, 0.13)",
+      borderHighlight: "rgba(28, 172, 228, 0.36)",
+      input: "rgba(120, 175, 222, 0.24)",
+      ring: "#1cace4",
     },
     light: {
-      background: "#faf9ff",
-      foreground: "#151123",
+      background: "#f5f9fd",
+      foreground: "#0c1e33",
       card: "#ffffff",
-      cardForeground: "#151123",
+      cardForeground: "#0c1e33",
       popover: "#ffffff",
-      popoverForeground: "#151123",
-      primary: "#742ddb",
+      popoverForeground: "#0c1e33",
+      primary: "#16548a",
       primaryForeground: "#ffffff",
-      primaryGradientFrom: "#8c42ff",
-      primaryGradientTo: "#5f1ae5",
-      primaryGlow: "rgba(116, 45, 219, 0.24)",
-      textGradientFrom: "#9448ff",
-      textGradientVia: "#742ddb",
-      textGradientTo: "#4e14b8",
-      cardGlow: "rgba(148, 72, 255, 0.11)",
-      nebulaPrimary: "rgba(132, 62, 255, 0.12)",
-      nebulaSecondary: "rgba(116, 45, 219, 0.06)",
-      starColor: "#8c52ff",
-      secondary: "#f2effc",
-      secondaryForeground: "#1e1633",
-      muted: "#f3f0fa",
-      mutedForeground: "#554966",
-      accent: "#ede6ff",
-      accentForeground: "#6b26d9",
+      primaryGradientFrom: "#1cace4",
+      primaryGradientTo: "#16548a",
+      primaryGlow: "rgba(22, 84, 138, 0.22)",
+      textGradientFrom: "#1cace4",
+      textGradientVia: "#197bbd",
+      textGradientTo: "#16548a",
+      cardGlow: "rgba(28, 172, 228, 0.12)",
+      nebulaPrimary: "rgba(28, 172, 228, 0.13)",
+      nebulaSecondary: "rgba(22, 84, 138, 0.08)",
+      starColor: "#1cace4",
+      secondary: "#e9f3fb",
+      secondaryForeground: "#102a45",
+      muted: "#edf4fa",
+      mutedForeground: "#496580",
+      accent: "#e1f3fc",
+      accentForeground: "#16548a",
       destructive: "#dc2626",
       destructiveForeground: "#fef2f2",
       success: "#059669",
       successForeground: "#ecfdf5",
       warning: "#d97706",
       warningForeground: "#fffbeb",
-      border: "rgba(40, 18, 65, 0.12)",
-      borderHighlight: "rgba(116, 45, 219, 0.30)",
-      input: "rgba(40, 18, 65, 0.16)",
-      ring: "#742ddb",
+      border: "rgba(22, 84, 138, 0.14)",
+      borderHighlight: "rgba(28, 172, 228, 0.38)",
+      input: "rgba(22, 84, 138, 0.18)",
+      ring: "#1cace4",
     },
   },
 };
