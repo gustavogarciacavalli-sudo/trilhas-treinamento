@@ -71,10 +71,10 @@ export default function AuthLayout({
             <div className="flex flex-col gap-1.5 border-l border-border pl-4">
               <ShieldCheck className="h-5 w-5 text-accent-foreground" />
               <span className="text-xs font-semibold text-foreground">
-                Proteção RLS
+                Acesso Exclusivo
               </span>
               <span className="text-[11px] leading-snug text-muted-foreground">
-                Aulas blindadas direto no banco de dados.
+                Conteúdo oficial vinculado diretamente à sua conta.
               </span>
             </div>
           </div>

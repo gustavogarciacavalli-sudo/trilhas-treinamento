@@ -1,0 +1,272 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  Award,
+  Compass,
+  HelpCircle,
+  Home,
+  LogOut,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ShieldCheck,
+  User,
+  X,
+} from "lucide-react";
+import { signOutAction } from "@/actions/auth";
+import { BrandLogo } from "@/components/shared/brand-logo";
+import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import type { UserRole } from "@/types/database";
+
+interface AppSidebarShellProps {
+  userName: string;
+  userEmail: string;
+  userRole: UserRole;
+  children: React.ReactNode;
+}
+
+const NAV_ITEMS = [
+  { href: "/dashboard", label: "Início", icon: Home, adminOnly: false },
+  { href: "/trilhas", label: "Minhas trilhas", icon: Compass, adminOnly: false },
+  { href: "/certificados", label: "Certificados", icon: Award, adminOnly: false },
+  { href: "/ajuda", label: "Ajuda", icon: HelpCircle, adminOnly: false },
+  { href: "/conta", label: "Conta", icon: User, adminOnly: false },
+  { href: "/admin", label: "Admin", icon: ShieldCheck, adminOnly: true },
+];
+
+export function AppSidebarShell({
+  userName,
+  userEmail,
+  userRole,
+  children,
+}: AppSidebarShellProps) {
+  const pathname = usePathname();
+  const [collapsed, setCollapsed] = React.useState(false);
+  const [mobileOpen, setMobileOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("vendpago_sidebar_collapsed");
+      if (saved === "1") setCollapsed(true);
+    } catch {
+      // ignora em contextos sem localStorage
+    }
+  }, []);
+
+  React.useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  function toggleCollapsed() {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("vendpago_sidebar_collapsed", next ? "1" : "0");
+      } catch {
+        // ignora
+      }
+      return next;
+    });
+  }
+
+  const visibleItems = NAV_ITEMS.filter(
+    (item) => !item.adminOnly || userRole === "admin"
+  );
+
+  function isItemActive(href: string) {
+    if (href === "/dashboard") return pathname === "/dashboard";
+    return pathname === href || pathname.startsWith(`${href}/`);
+  }
+
+  function renderNavLinks(isCompact: boolean) {
+    return (
+      <nav className="flex-1 space-y-1.5 px-3 py-4" aria-label="Navegação principal">
+        {visibleItems.map((item) => {
+          const Icon = item.icon;
+          const active = isItemActive(item.href);
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              title={isCompact ? item.label : undefined}
+              className={cn(
+                "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
+                isCompact && "justify-center px-0",
+                active
+                  ? "border border-primary/35 bg-primary/14 text-accent-foreground shadow-[0_0_20px_-8px_var(--primary-glow)]"
+                  : "border border-transparent text-muted-foreground hover:bg-secondary/75 hover:text-foreground"
+              )}
+            >
+              <Icon
+                className={cn(
+                  "h-[18px] w-[18px] shrink-0 transition-colors",
+                  active
+                    ? "text-primary"
+                    : "text-muted-foreground group-hover:text-foreground"
+                )}
+              />
+              {!isCompact && <span className="truncate">{item.label}</span>}
+            </Link>
+          );
+        })}
+      </nav>
+    );
+  }
+
+  function renderFooter(isCompact: boolean) {
+    return (
+      <div className="border-t border-border p-3">
+        {!isCompact && (
+          <div className="mb-3 rounded-xl border border-border bg-secondary/40 px-3 py-2.5">
+            <p className="truncate text-sm font-semibold text-foreground">
+              {userName}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">{userEmail}</p>
+          </div>
+        )}
+
+        <div
+          className={cn(
+            "flex items-center gap-2",
+            isCompact ? "flex-col" : "justify-between"
+          )}
+        >
+          <ThemeToggle />
+
+          <Button
+            variant="ghost"
+            size={isCompact ? "icon" : "sm"}
+            onClick={() => void signOutAction()}
+            title="Sair da conta"
+            className={cn(
+              "text-muted-foreground hover:bg-destructive/10 hover:text-destructive",
+              !isCompact && "flex-1 justify-start gap-2 px-3"
+            )}
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+            {!isCompact && <span>Sair</span>}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-dvh w-full">
+      {/* Barra lateral Desktop (recolhível) */}
+      <aside
+        className={cn(
+          "sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-card/75 backdrop-blur-xl transition-[width] duration-200 md:flex",
+          collapsed ? "w-[76px]" : "w-64"
+        )}
+      >
+        <div
+          className={cn(
+            "flex h-16 items-center border-b border-border px-3",
+            collapsed ? "justify-center" : "justify-between px-4"
+          )}
+        >
+          <BrandLogo href="/dashboard" compact={collapsed} />
+          {!collapsed && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={toggleCollapsed}
+              aria-label="Recolher menu lateral"
+              title="Recolher menu"
+              className="h-8 w-8 shrink-0 text-muted-foreground"
+            >
+              <PanelLeftClose className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+
+        {collapsed && (
+          <div className="flex justify-center pt-3">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={toggleCollapsed}
+              aria-label="Expandir menu lateral"
+              title="Expandir menu"
+              className="h-8 w-8 text-muted-foreground"
+            >
+              <PanelLeftOpen className="h-4 w-4" />
+            </Button>
+          </div>
+        )}
+
+        {renderNavLinks(collapsed)}
+        {renderFooter(collapsed)}
+      </aside>
+
+      {/* Área principal + Header mobile */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-15 items-center justify-between border-b border-border bg-background/85 px-4 backdrop-blur-xl md:hidden">
+          <div className="flex items-center gap-2.5">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Abrir menu"
+              className="h-9 w-9"
+            >
+              <Menu className="h-4 w-4" />
+            </Button>
+            <BrandLogo href="/dashboard" />
+          </div>
+          <ThemeToggle />
+        </header>
+
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          {children}
+        </main>
+      </div>
+
+      {/* Menu deslizante Mobile (Drawer) */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              onClick={() => setMobileOpen(false)}
+              className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs md:hidden"
+            />
+            <motion.aside
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ type: "spring", damping: 28, stiffness: 320 }}
+              className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-border bg-card shadow-2xl md:hidden"
+            >
+              <div className="flex h-16 items-center justify-between border-b border-border px-4">
+                <BrandLogo href="/dashboard" />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setMobileOpen(false)}
+                  aria-label="Fechar menu"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+
+              {renderNavLinks(false)}
+              {renderFooter(false)}
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
