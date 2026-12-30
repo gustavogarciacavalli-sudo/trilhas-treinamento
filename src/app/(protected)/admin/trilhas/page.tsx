@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import type {
   CourseQuiz,
   Lesson,
+  LessonAttachment,
   Module,
   QuizQuestion,
   Trail,
@@ -17,30 +18,41 @@ export const metadata: Metadata = {
 export default async function AdminTrailsPage() {
   const supabase = await createClient();
 
-  const [trailsRes, coursesRes, lessonsRes, quizzesRes, questionsRes] =
-    await Promise.all([
-      supabase
-        .from("trails")
-        .select("*")
-        .order("order_index", { ascending: true })
-        .returns<Trail[]>(),
-      supabase
-        .from("modules")
-        .select("*")
-        .order("order_index", { ascending: true })
-        .returns<Module[]>(),
-      supabase
-        .from("lessons")
-        .select("*")
-        .order("order_index", { ascending: true })
-        .returns<Lesson[]>(),
-      supabase.from("course_quizzes").select("*").returns<CourseQuiz[]>(),
-      supabase
-        .from("quiz_questions")
-        .select("*")
-        .order("order_index", { ascending: true })
-        .returns<QuizQuestion[]>(),
-    ]);
+  const [
+    trailsRes,
+    coursesRes,
+    lessonsRes,
+    quizzesRes,
+    questionsRes,
+    attachmentsRes,
+  ] = await Promise.all([
+    supabase
+      .from("trails")
+      .select("*")
+      .order("order_index", { ascending: true })
+      .returns<Trail[]>(),
+    supabase
+      .from("modules")
+      .select("*")
+      .order("order_index", { ascending: true })
+      .returns<Module[]>(),
+    supabase
+      .from("lessons")
+      .select("*")
+      .order("order_index", { ascending: true })
+      .returns<Lesson[]>(),
+    supabase.from("course_quizzes").select("*").returns<CourseQuiz[]>(),
+    supabase
+      .from("quiz_questions")
+      .select("*")
+      .order("order_index", { ascending: true })
+      .returns<QuizQuestion[]>(),
+    supabase
+      .from("lesson_attachments")
+      .select("*")
+      .order("created_at", { ascending: true })
+      .returns<LessonAttachment[]>(),
+  ]);
 
   return (
     <MotionFade>
@@ -50,6 +62,7 @@ export default async function AdminTrailsPage() {
         lessons={lessonsRes.data || []}
         quizzes={quizzesRes.error ? [] : quizzesRes.data || []}
         quizQuestions={questionsRes.error ? [] : questionsRes.data || []}
+        attachments={attachmentsRes.error ? [] : attachmentsRes.data || []}
       />
     </MotionFade>
   );

@@ -28,6 +28,7 @@ import {
   GripVertical,
   Loader2,
   Lock,
+  Paperclip,
   Pencil,
   PlayCircle,
   Plus,
@@ -44,6 +45,7 @@ import {
   saveTrailAction,
   toggleCoursePublishedAction,
 } from "@/actions/admin";
+import { LessonAttachmentsDialog } from "@/components/admin/lesson-attachments-dialog";
 import { QuizEditorDialog } from "@/components/admin/quiz-editor-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ImageUploadField } from "@/components/shared/image-upload-field";
@@ -68,7 +70,14 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDuration, formatSecondsToClock } from "@/lib/utils";
-import type { CourseQuiz, Lesson, Module, QuizQuestion, Trail } from "@/types/database";
+import type {
+  CourseQuiz,
+  Lesson,
+  LessonAttachment,
+  Module,
+  QuizQuestion,
+  Trail,
+} from "@/types/database";
 
 interface TrailsManagerProps {
   trails: Trail[];
@@ -76,6 +85,7 @@ interface TrailsManagerProps {
   lessons: Lesson[];
   quizzes: CourseQuiz[];
   quizQuestions: QuizQuestion[];
+  attachments: LessonAttachment[];
 }
 
 function SortableCourseItem({
@@ -92,6 +102,7 @@ function SortableCourseItem({
   onOpenNewLesson,
   onOpenEditCourse,
   onDeleteCourse,
+  onOpenAttachments,
   onOpenEditLesson,
   onDeleteLesson,
 }: {
@@ -108,6 +119,7 @@ function SortableCourseItem({
   onOpenNewLesson: () => void;
   onOpenEditCourse: () => void;
   onDeleteCourse: () => void;
+  onOpenAttachments: (l: Lesson) => void;
   onOpenEditLesson: (l: Lesson) => void;
   onDeleteLesson: (l: Lesson) => void;
 }) {
@@ -281,6 +293,15 @@ function SortableCourseItem({
               </div>
 
               <div className="flex items-center gap-1">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => onOpenAttachments(lesson)}
+                  title="Anexar PDFs e diagramas"
+                >
+                  <Paperclip className="h-3.5 w-3.5 text-primary" />
+                  PDF
+                </Button>
                 <Button size="sm" variant="ghost" onClick={() => onOpenEditLesson(lesson)}>
                   <Pencil className="h-3.5 w-3.5" />
                   Editar
@@ -308,6 +329,7 @@ export function TrailsManager({
   lessons,
   quizzes,
   quizQuestions,
+  attachments,
 }: TrailsManagerProps) {
   const router = useRouter();
   const [isPending, startTransition] = React.useTransition();
@@ -325,6 +347,8 @@ export function TrailsManager({
 
   // Modal de Prova
   const [quizDialogCourse, setQuizDialogCourse] = React.useState<Module | null>(null);
+  // Modal de Anexos da Aula
+  const [attDialogLesson, setAttDialogLesson] = React.useState<Lesson | null>(null);
 
   // Modal de Trilha
   const [trailOpen, setTrailOpen] = React.useState(false);
@@ -748,6 +772,7 @@ export function TrailsManager({
                                 onOpenNewLesson={() => openNewLesson(course.id)}
                                 onOpenEditCourse={() => openEditCourse(course)}
                                 onDeleteCourse={() => handleDeleteCourse(course)}
+                                onOpenAttachments={(l) => setAttDialogLesson(l)}
                                 onOpenEditLesson={openEditLesson}
                                 onDeleteLesson={handleDeleteLesson}
                               />
@@ -771,6 +796,18 @@ export function TrailsManager({
         course={quizDialogCourse}
         existingQuiz={activeQuiz}
         existingQuestions={activeQuestions}
+      />
+
+      {/* Gerenciador de PDFs e Diagramas da Aula */}
+      <LessonAttachmentsDialog
+        open={Boolean(attDialogLesson)}
+        onOpenChange={(open) => !open && setAttDialogLesson(null)}
+        lesson={attDialogLesson}
+        attachments={
+          attDialogLesson
+            ? attachments.filter((a) => a.lesson_id === attDialogLesson.id)
+            : []
+        }
       />
 
       {/* Modal Trilha */}

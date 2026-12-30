@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  Award,
   Compass,
   HelpCircle,
   Home,
@@ -12,6 +13,7 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Search,
   ShieldCheck,
   User,
   X,
@@ -33,9 +35,19 @@ interface AppSidebarShellProps {
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Início", icon: Home, adminOnly: false },
   { href: "/trilhas", label: "Minhas trilhas", icon: Compass, adminOnly: false },
+  { href: "/buscar", label: "Buscar", icon: Search, adminOnly: false },
+  { href: "/certificados", label: "Certificados", icon: Award, adminOnly: false },
   { href: "/ajuda", label: "Ajuda", icon: HelpCircle, adminOnly: false },
   { href: "/conta", label: "Conta", icon: User, adminOnly: false },
   { href: "/admin", label: "Admin", icon: ShieldCheck, adminOnly: true },
+];
+
+const MOBILE_BOTTOM_ITEMS = [
+  { href: "/dashboard", label: "Início", icon: Home },
+  { href: "/trilhas", label: "Trilhas", icon: Compass },
+  { href: "/buscar", label: "Buscar", icon: Search },
+  { href: "/ajuda", label: "Ajuda", icon: HelpCircle },
+  { href: "/conta", label: "Conta", icon: User },
 ];
 
 export function AppSidebarShell({
@@ -152,6 +164,17 @@ export function AppSidebarShell({
             {!isCompact && <span>Sair</span>}
           </Button>
         </div>
+
+        {!isCompact && (
+          <div className="mt-2.5 text-center">
+            <Link
+              href="/privacidade"
+              className="text-[11px] text-muted-foreground transition-colors hover:text-accent-foreground hover:underline"
+            >
+              Política de privacidade (LGPD)
+            </Link>
+          </div>
+        )}
       </div>
     );
   }
@@ -205,7 +228,7 @@ export function AppSidebarShell({
         {renderFooter(collapsed)}
       </aside>
 
-      {/* Área principal + Header mobile */}
+      {/* Área principal + Header mobile + Menu inferior mobile */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-15 items-center justify-between border-b border-border bg-background/85 px-4 backdrop-blur-xl md:hidden">
           <div className="flex items-center gap-2.5">
@@ -220,15 +243,50 @@ export function AppSidebarShell({
             </Button>
             <BrandLogo href="/dashboard" />
           </div>
-          <ThemeToggle />
+          <div className="flex items-center gap-1.5">
+            <Button asChild variant="ghost" size="icon" aria-label="Buscar aula">
+              <Link href="/buscar">
+                <Search className="h-4 w-4" />
+              </Link>
+            </Button>
+            <ThemeToggle />
+          </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:px-6 md:pb-8 lg:px-8 lg:py-8">
           {children}
         </main>
+
+        {/* Menu inferior fixo no Mobile (ideal para técnicos em campo) */}
+        <nav
+          aria-label="Navegação inferior móvel"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+        >
+          <div className="grid h-16 grid-cols-5 items-center px-1">
+            {MOBILE_BOTTOM_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = isItemActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition-colors",
+                    active
+                      ? "text-primary"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <Icon className={cn("h-5 w-5", active && "drop-shadow-[0_0_8px_var(--primary-glow)]")} />
+                  <span className="leading-none">{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
       </div>
 
-      {/* Menu deslizante Mobile (Drawer) */}
+      {/* Menu deslizante Mobile (Drawer completo com Certificados, Admin e Sair) */}
       <AnimatePresence>
         {mobileOpen && (
           <>

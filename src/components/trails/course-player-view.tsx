@@ -8,16 +8,22 @@ import {
   CheckCircle2,
   Circle,
   Clock,
+  Download,
+  FileText,
   Loader2,
   MessageCircle,
   Play,
+  ThumbsDown,
+  ThumbsUp,
 } from "lucide-react";
 import { toast } from "sonner";
+import { submitLessonFeedbackAction } from "@/actions/extras";
 import { toggleLessonProgressAction } from "@/actions/progress";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { Textarea } from "@/components/ui/textarea";
 import type { EnrichedLesson } from "@/lib/data/academy";
 import { cn, formatDuration } from "@/lib/utils";
 
@@ -48,6 +54,20 @@ export function CoursePlayerView({
       Object.fromEntries(lessons.map((lesson) => [lesson.id, lesson.completed]))
   );
 
+  const [feedbackMap, setFeedbackMap] = React.useState<
+    Record<string, { helpful: boolean | null; comment: string }>
+  >(() =>
+    Object.fromEntries(
+      lessons.map((l) => [
+        l.id,
+        { helpful: l.feedbackHelpful, comment: l.feedbackComment || "" },
+      ])
+    )
+  );
+  const [showCommentBox, setShowCommentBox] = React.useState(false);
+  const [commentDraft, setCommentDraft] = React.useState("");
+  const [savingFeedback, setSavingFeedback] = React.useState(false);
+
   const defaultLesson =
     lessons.find((l) => l.id === initialLessonId) ||
     lessons.find((l) => !l.completed) ||
@@ -77,8 +97,14 @@ export function CoursePlayerView({
   const courseProgressPct =
     lessons.length > 0 ? Math.round((completedCount / lessons.length) * 100) : 0;
 
+  const currentFeedback = activeLesson
+    ? feedbackMap[activeLesson.id] || { helpful: null, comment: "" }
+    : { helpful: null, comment: "" };
+
   function handleSelectLesson(lessonId: string) {
     setActiveLessonId(lessonId);
+    setShowCommentBox(false);
+    setCommentDraft(feedbackMap[lessonId]?.comment || "");
     const url = `/trilhas/${trailSlug}/cursos/${courseId}?aula=${lessonId}`;
     window.history.replaceState(null, "", url);
   }
@@ -112,13 +138,40 @@ export function CoursePlayerView({
     });
   }
 
+  async function saveFeedback(helpful: boolean, comment = "") {
+    if (!activeLesson) return;
+    setSavingFeedback(true);
+    const res = await submitLessonFeedbackAction({
+      lesson_id: activeLesson.id,
+      helpful,
+      comment,
+    });
+    setSavingFeedback(false);
+
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+
+    setFeedbackMap((prev) => ({
+      ...prev,
+      [activeLesson.id]: { helpful, comment },
+    }));
+    setShowCommentBox(false);
+    toast.success(
+      helpful
+        ? "Obrigado pelo retorno!"
+        : "Feedback enviado! Vamos usar isso para melhorar esta aula."
+    );
+  }
+
   if (!activeLesson) {
     return null;
   }
 
   const sanitizedPhone = whatsappSupportNumber.replace(/\D/g, "");
   const whatsappMessage = encodeURIComponent(
-    `Olá! Preciso de ajuda na aula "${activeLesson.title}" (${courseTitle} — ${trailTitle}) na Vendpago Academy.`
+    `Olá! Tive dúvida na aula "${activeLesson.title}" (${courseTitle} — ${trailTitle}) na Vendpago Academy.`
   );
   const whatsappUrl = sanitizedPhone
     ? `https://wa.me/${sanitizedPhone}?text=${whatsappMessage}`
@@ -126,7 +179,7 @@ export function CoursePlayerView({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-      {/* Coluna principal: Player + Ações */}
+      {/* Coluna principal: Player + Ações + Anexos + Feedback */}
       <div className="space-y-5">
         <div className="overflow-hidden rounded-[22px] border border-border bg-black shadow-[0_14px_44px_-16px_var(--primary-glow)]">
           <div className="relative aspect-video w-full">
@@ -145,7 +198,9 @@ export function CoursePlayerView({
           <CardHeader className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant={isCompleted ? "success" : "accent"}>
-                {isCompleted ? "Concluída" : `Aula ${activeIndex + 1} de ${lessons.length}`}
+                {isCompleted
+                  ? "Concluída"
+                  : `Aula ${activeIndex + 1} de ${lessons.length}`}
               </Badge>
               <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                 <Clock className="h-3.5 w-3.5 text-primary" />
@@ -164,49 +219,146 @@ export function CoursePlayerView({
             )}
           </CardHeader>
 
-          <CardContent className="flex flex-wrap items-center gap-3 pt-1">
-            <Button
-              onClick={handleToggleCompleted}
-              variant={isCompleted ? "success" : "default"}
-              disabled={isPending}
-              className="flex-1 sm:flex-none"
-            >
-              {isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <CheckCircle2 className="h-4 w-4" />
-              )}
-              {isCompleted ? "Aula concluída" : "Marcar como concluída"}
-            </Button>
-
-            {nextLesson ? (
+          <CardContent className="space-y-5 pt-1">
+            <div className="flex flex-wrap items-center gap-3">
               <Button
-                variant="outline"
-                onClick={() => handleSelectLesson(nextLesson.id)}
+                onClick={handleToggleCompleted}
+                variant={isCompleted ? "success" : "default"}
+                disabled={isPending}
                 className="flex-1 sm:flex-none"
               >
-                Próxima aula
-                <ArrowRight className="h-4 w-4" />
+                {isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="h-4 w-4" />
+                )}
+                {isCompleted ? "Aula concluída" : "Marcar como concluída"}
               </Button>
-            ) : nextCourse ? (
-              <Button asChild variant="outline" className="flex-1 sm:flex-none">
-                <Link href={`/trilhas/${trailSlug}/cursos/${nextCourse.id}`}>
-                  Próximo curso
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-            ) : null}
 
-            <Button
-              asChild
-              variant="secondary"
-              className="w-full sm:ml-auto sm:w-auto"
-            >
-              <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-                <MessageCircle className="h-4 w-4 text-success" />
-                Preciso de ajuda
-              </a>
-            </Button>
+              {nextLesson ? (
+                <Button
+                  variant="outline"
+                  onClick={() => handleSelectLesson(nextLesson.id)}
+                  className="flex-1 sm:flex-none"
+                >
+                  Próxima aula
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              ) : nextCourse ? (
+                <Button asChild variant="outline" className="flex-1 sm:flex-none">
+                  <Link href={`/trilhas/${trailSlug}/cursos/${nextCourse.id}`}>
+                    Próximo módulo
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+              ) : null}
+
+              <Button
+                asChild
+                variant="secondary"
+                className="w-full sm:ml-auto sm:w-auto"
+              >
+                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+                  <MessageCircle className="h-4 w-4 text-success" />
+                  Tive dúvida nesta aula
+                </a>
+              </Button>
+            </div>
+
+            {/* PDFs e Diagramas de ligação anexados */}
+            {activeLesson.attachments && activeLesson.attachments.length > 0 && (
+              <div className="space-y-2.5 border-t border-border pt-4">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Materiais e diagramas de ligação
+                </p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {activeLesson.attachments.map((att) => (
+                    <a
+                      key={att.id}
+                      href={att.file_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-border bg-secondary/40 px-3.5 py-2.5 text-sm transition-colors hover:border-primary/45 hover:bg-secondary/75"
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <FileText className="h-4 w-4 shrink-0 text-primary" />
+                        <span className="truncate font-medium text-foreground">
+                          {att.title}
+                        </span>
+                      </span>
+                      <Download className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Avaliação "Isso resolveu?" */}
+            <div className="space-y-3 border-t border-border pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm font-medium text-foreground">
+                  Isso resolveu seu problema?
+                </p>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={currentFeedback.helpful === true ? "success" : "outline"}
+                    disabled={savingFeedback}
+                    onClick={() => void saveFeedback(true, "")}
+                  >
+                    <ThumbsUp className="h-3.5 w-3.5" />
+                    Sim, resolveu
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={currentFeedback.helpful === false ? "destructive" : "outline"}
+                    disabled={savingFeedback}
+                    onClick={() => {
+                      setCommentDraft(currentFeedback.comment || "");
+                      setShowCommentBox(true);
+                    }}
+                  >
+                    <ThumbsDown className="h-3.5 w-3.5" />
+                    Ainda não
+                  </Button>
+                </div>
+              </div>
+
+              {showCommentBox && (
+                <div className="space-y-2.5 rounded-xl border border-border bg-secondary/30 p-3.5">
+                  <p className="text-xs text-muted-foreground">
+                    Conte rapidinho o que ficou confuso ou faltando para melhorarmos esta aula:
+                  </p>
+                  <Textarea
+                    value={commentDraft}
+                    onChange={(e) => setCommentDraft(e.target.value)}
+                    placeholder="Ex.: faltou mostrar o fio azul do chicote..."
+                    className="min-h-[70px] text-sm"
+                  />
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setShowCommentBox(false)}
+                    >
+                      Cancelar
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={savingFeedback}
+                      onClick={() => void saveFeedback(false, commentDraft)}
+                    >
+                      {savingFeedback && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      Enviar feedback
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -215,7 +367,7 @@ export function CoursePlayerView({
       <Card className="h-fit">
         <CardHeader className="space-y-3 pb-4">
           <div className="flex items-center justify-between gap-2">
-            <CardTitle className="text-base">Aulas deste curso</CardTitle>
+            <CardTitle className="text-base">Aulas deste módulo</CardTitle>
             <span className="text-xs font-semibold text-accent-foreground">
               {courseProgressPct}%
             </span>
@@ -264,6 +416,7 @@ export function CoursePlayerView({
                   </p>
                   <p className="text-[11px] text-muted-foreground">
                     {formatDuration(lesson.duration_seconds)}
+                    {lesson.attachments && lesson.attachments.length > 0 && " • PDF/Diagrama"}
                   </p>
                 </div>
               </button>

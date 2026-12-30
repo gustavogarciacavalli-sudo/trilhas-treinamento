@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CheckCircle2, PackageCheck } from "lucide-react";
+import { CheckCircle2, PackageCheck, ShieldCheck } from "lucide-react";
 import { AccountProfileForm } from "@/components/account/account-profile-form";
+import { DeleteAccountCard } from "@/components/account/delete-account-card";
+import { SecurityMfaCard } from "@/components/account/security-mfa-card";
 import { RedeemCodeDialog } from "@/components/kits/redeem-code-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
 import { MotionFade } from "@/components/shared/motion-fade";
@@ -30,7 +33,7 @@ export default async function AccountPage() {
         eyebrow="Configurações"
         title="Minha"
         highlight="conta"
-        description="Atualize seus dados pessoais e acompanhe os kits ativos no seu perfil."
+        description="Atualize seus dados pessoais, acompanhe seus kits, configure 2FA e gerencie sua privacidade."
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -95,6 +98,18 @@ export default async function AccountPage() {
           </CardContent>
         </Card>
       </div>
+
+      <SecurityMfaCard isAdmin={data.isAdmin} />
+      <DeleteAccountCard />
+
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+        Consulte nossa{" "}
+        <Link href="/privacidade" className="text-accent-foreground underline">
+          Política de Privacidade (LGPD)
+        </Link>
+        .
+      </p>
     </MotionFade>
   );
 }

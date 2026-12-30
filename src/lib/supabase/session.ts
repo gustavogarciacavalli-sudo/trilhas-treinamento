@@ -6,6 +6,8 @@ import { getSupabasePublicEnv, isSupabaseConfigured } from "./env";
 const PROTECTED_PREFIXES = [
   "/dashboard",
   "/trilhas",
+  "/buscar",
+  "/certificados",
   "/ativar",
   "/ajuda",
   "/conta",

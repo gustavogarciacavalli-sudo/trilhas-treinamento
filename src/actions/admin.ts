@@ -18,12 +18,15 @@ export interface AdminActionResult<T = undefined> {
 function revalidateAllAcademyPaths() {
   revalidatePath("/dashboard");
   revalidatePath("/trilhas");
+  revalidatePath("/buscar");
+  revalidatePath("/certificados");
   revalidatePath("/conta");
   revalidatePath("/admin");
   revalidatePath("/admin/kits");
   revalidatePath("/admin/trilhas");
   revalidatePath("/admin/codigos");
   revalidatePath("/admin/usuarios");
+  revalidatePath("/admin/relatorios");
 }
 
 function generateReadableCode(prefix: string): string {
@@ -40,7 +43,29 @@ function generateReadableCode(prefix: string): string {
     }
     return out;
   };
-  return `${cleanPrefix}-${pick(4)}-${pick(4)}`;
+  // 12 caracteres aleatórios criptográficos (alta entropia contra força bruta)
+  return `${cleanPrefix}-${pick(4)}-${pick(4)}-${pick(4)}`;
+}
+
+async function logAuditEvent(input: {
+  actor_id: string;
+  target_user_id: string;
+  kit_id?: string | null;
+  action: "grant_kit" | "revoke_kit" | "role_change";
+  details?: Record<string, unknown>;
+}) {
+  try {
+    const supabase = await createClient();
+    await supabase.from("access_audit_logs").insert({
+      actor_id: input.actor_id,
+      target_user_id: input.target_user_id,
+      kit_id: input.kit_id || null,
+      action: input.action,
+      details: input.details || {},
+    });
+  } catch {
+    // resiliente caso migration 0006 ainda não tenha sido aplicada
+  }
 }
 
 // ============================================================================
@@ -695,6 +720,12 @@ export async function grantUserKitAction(
     );
 
     if (error) return { error: "Não foi possível conceder o kit ao usuário." };
+    await logAuditEvent({
+      actor_id: admin.userId,
+      target_user_id: targetUserId,
+      kit_id: kitId,
+      action: "grant_kit",
+    });
     revalidateAllAcademyPaths();
     return { success: true, message: "Kit concedido com sucesso!" };
   } catch (err) {
@@ -707,7 +738,7 @@ export async function revokeUserKitAction(
   kitId: string
 ): Promise<AdminActionResult> {
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     const supabase = await createClient();
 
     const { error } = await supabase
@@ -717,6 +748,12 @@ export async function revokeUserKitAction(
       .eq("kit_id", kitId);
 
     if (error) return { error: "Não foi possível revogar o kit do usuário." };
+    await logAuditEvent({
+      actor_id: admin.userId,
+      target_user_id: targetUserId,
+      kit_id: kitId,
+      action: "revoke_kit",
+    });
     revalidateAllAcademyPaths();
     return { success: true, message: "Kit revogado." };
   } catch (err) {
@@ -741,6 +778,12 @@ export async function updateUserRoleAction(
       .eq("id", targetUserId);
 
     if (error) return { error: "Não foi possível atualizar o perfil do usuário." };
+    await logAuditEvent({
+      actor_id: admin.userId,
+      target_user_id: targetUserId,
+      action: "role_change",
+      details: { new_role: role },
+    });
     revalidateAllAcademyPaths();
     return {
       success: true,
@@ -748,5 +791,65 @@ export async function updateUserRoleAction(
     };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Erro ao alterar perfil." };
+  }
+}
+
+// ============================================================================
+// ANEXOS DAS AULAS (PDFs E DIAGRAMAS)
+// ============================================================================
+export async function addLessonAttachmentAction(input: {
+  lesson_id: string;
+  title: string;
+  file_url: string;
+  file_type?: string;
+}): Promise<AdminActionResult> {
+  try {
+    await requireAdmin();
+    const title = input.title.trim();
+    if (!title || !input.file_url) {
+      return { error: "Informe o nome e o arquivo do anexo." };
+    }
+
+    const supabase = await createClient();
+    const { error } = await supabase.from("lesson_attachments").insert({
+      lesson_id: input.lesson_id,
+      title,
+      file_url: input.file_url,
+      file_type: input.file_type || "pdf",
+    });
+
+    if (error) {
+      if (error.code === "PGRST205" || error.message?.includes("lesson_attachments")) {
+        return {
+          error:
+            "Execute a migration 0006 no SQL Editor do Supabase para habilitar anexos.",
+        };
+      }
+      return { error: "Não foi possível salvar o anexo." };
+    }
+
+    revalidateAllAcademyPaths();
+    return { success: true, message: "Anexo adicionado à aula!" };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Erro ao adicionar anexo." };
+  }
+}
+
+export async function deleteLessonAttachmentAction(
+  attachmentId: string
+): Promise<AdminActionResult> {
+  try {
+    await requireAdmin();
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("lesson_attachments")
+      .delete()
+      .eq("id", attachmentId);
+
+    if (error) return { error: "Não foi possível remover o anexo." };
+    revalidateAllAcademyPaths();
+    return { success: true, message: "Anexo removido." };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Erro ao remover anexo." };
   }
 }

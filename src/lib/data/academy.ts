@@ -4,6 +4,8 @@ import type {
   Kit,
   KitTrail,
   Lesson,
+  LessonAttachment,
+  LessonFeedback,
   LessonProgress,
   Module,
   Profile,
@@ -16,6 +18,9 @@ export type CourseStatus = "nao_iniciado" | "em_andamento" | "concluido" | "bloq
 export interface EnrichedLesson extends Lesson {
   completed: boolean;
   completed_at: string | null;
+  attachments: LessonAttachment[];
+  feedbackHelpful: boolean | null;
+  feedbackComment: string;
 }
 
 export interface EnrichedCourse extends Module {
@@ -44,6 +49,16 @@ export interface EnrichedTrail extends Trail {
   isCompleted: boolean;
   completedAt: string | null;
   lastActivityAt: string | null;
+  isNew: boolean;
+}
+
+export interface NewLessonUpdate {
+  trailSlug: string;
+  trailTitle: string;
+  courseId: string;
+  lessonId: string;
+  lessonTitle: string;
+  createdAt: string;
 }
 
 export interface ContinueLearningTarget {
@@ -77,6 +92,7 @@ export interface StudentAcademyData {
     activeKitsCount: number;
   };
   continueLearning: ContinueLearningTarget | null;
+  newLessons: NewLessonUpdate[];
 }
 
 interface UserKitJoin {
@@ -103,6 +119,8 @@ export async function getStudentAcademyData(): Promise<StudentAcademyData | null
     progressRes,
     quizzesRes,
     attemptsRes,
+    attachmentsRes,
+    feedbackRes,
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -152,6 +170,17 @@ export async function getStudentAcademyData(): Promise<StudentAcademyData | null
       .select("quiz_id, passed, score_pct")
       .eq("user_id", user.id)
       .returns<Pick<QuizAttempt, "quiz_id" | "passed" | "score_pct">[]>(),
+    // Resiliente: retorna vazio se migration 0006 ainda não foi aplicada
+    supabase
+      .from("lesson_attachments")
+      .select("*")
+      .order("created_at", { ascending: true })
+      .returns<LessonAttachment[]>(),
+    supabase
+      .from("lesson_feedback")
+      .select("*")
+      .eq("user_id", user.id)
+      .returns<LessonFeedback[]>(),
   ]);
 
   const profile = profileRes.data;
@@ -185,6 +214,15 @@ export async function getStudentAcademyData(): Promise<StudentAcademyData | null
       .filter((a) => a.passed)
       .map((a) => a.quiz_id)
   );
+  const attachmentsByLessonId = new Map<string, LessonAttachment[]>();
+  for (const att of attachmentsRes.error ? [] : attachmentsRes.data || []) {
+    const list = attachmentsByLessonId.get(att.lesson_id) || [];
+    list.push(att);
+    attachmentsByLessonId.set(att.lesson_id, list);
+  }
+  const feedbackByLessonId = new Map<string, LessonFeedback>(
+    (feedbackRes.error ? [] : feedbackRes.data || []).map((f) => [f.lesson_id, f])
+  );
 
   const progressByLessonId = new Map<string, LessonProgress>(
     progressRows.map((p) => [p.lesson_id, p])
@@ -194,10 +232,14 @@ export async function getStudentAcademyData(): Promise<StudentAcademyData | null
   const lessonsByModule = new Map<string, EnrichedLesson[]>();
   for (const lesson of rawLessons) {
     const prog = progressByLessonId.get(lesson.id);
+    const fb = feedbackByLessonId.get(lesson.id);
     const enriched: EnrichedLesson = {
       ...lesson,
       completed: Boolean(prog?.completed),
       completed_at: prog?.completed ? prog.completed_at : null,
+      attachments: attachmentsByLessonId.get(lesson.id) || [],
+      feedbackHelpful: fb ? fb.helpful : null,
+      feedbackComment: fb?.comment || "",
     };
     const list = lessonsByModule.get(lesson.module_id) || [];
     list.push(enriched);
@@ -319,6 +361,13 @@ export async function getStudentAcademyData(): Promise<StudentAcademyData | null
     const lastActivityAt =
       trailActivityDates[trailActivityDates.length - 1] || null;
 
+    const sevenDaysAgoMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const isNew =
+      new Date(trail.created_at).getTime() >= sevenDaysAgoMs ||
+      allTrailLessons.some(
+        (l) => new Date(l.created_at).getTime() >= sevenDaysAgoMs
+      );
+
     return {
       ...trail,
       hasAccess,
@@ -332,6 +381,7 @@ export async function getStudentAcademyData(): Promise<StudentAcademyData | null
       isCompleted,
       completedAt,
       lastActivityAt,
+      isNew,
     };
   });
 
@@ -424,6 +474,21 @@ export async function getStudentAcademyData(): Promise<StudentAcademyData | null
     };
   }
 
+  // Aulas adicionadas nos últimos 7 dias em kits que o aluno possui
+  const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const newLessons: NewLessonUpdate[] = flatUnlockedLessons
+    .filter((item) => new Date(item.lesson.created_at).getTime() >= sevenDaysAgo && !item.lesson.completed)
+    .sort((a, b) => new Date(b.lesson.created_at).getTime() - new Date(a.lesson.created_at).getTime())
+    .slice(0, 5)
+    .map((item) => ({
+      trailSlug: item.trail.slug,
+      trailTitle: item.trail.title,
+      courseId: item.course.id,
+      lessonId: item.lesson.id,
+      lessonTitle: item.lesson.title,
+      createdAt: item.lesson.created_at,
+    }));
+
   return {
     userId: user.id,
     userEmail: user.email || "",
@@ -443,5 +508,6 @@ export async function getStudentAcademyData(): Promise<StudentAcademyData | null
       activeKitsCount: activeKits.length,
     },
     continueLearning,
+    newLessons,
   };
 }

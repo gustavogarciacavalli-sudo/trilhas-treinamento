@@ -1,0 +1,53 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { AcademySearchClient, type SearchableLesson } from "@/components/search/academy-search";
+import { MotionFade } from "@/components/shared/motion-fade";
+import { PageHeader } from "@/components/shared/page-header";
+import { getStudentAcademyData } from "@/lib/data/academy";
+
+export const metadata: Metadata = {
+  title: "Buscar aulas e soluções",
+};
+
+export default async function SearchPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const { q } = await searchParams;
+  const data = await getStudentAcademyData();
+  if (!data) redirect("/login");
+
+  // Busca somente dentro das trilhas/aulas que o usuário tem acesso via RLS
+  const items: SearchableLesson[] = [];
+  for (const trail of data.unlockedTrails) {
+    for (const course of trail.courses) {
+      if (course.isLockedByQuiz) continue;
+      for (const lesson of course.lessons) {
+        items.push({
+          lessonId: lesson.id,
+          lessonTitle: lesson.title,
+          lessonDescription: lesson.description,
+          durationSeconds: lesson.duration_seconds,
+          courseId: course.id,
+          courseTitle: course.title,
+          trailSlug: trail.slug,
+          trailTitle: trail.title,
+          completed: lesson.completed,
+        });
+      }
+    }
+  }
+
+  return (
+    <MotionFade className="space-y-6">
+      <PageHeader
+        eyebrow="Ajuda rápida em campo"
+        title="Buscar"
+        highlight="problema ou equipamento"
+        description="Encontre rapidamente a aula certa dentro dos seus kits liberados."
+      />
+      <AcademySearchClient items={items} initialQuery={q || ""} />
+    </MotionFade>
+  );
+}

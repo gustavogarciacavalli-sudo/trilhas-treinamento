@@ -167,3 +167,42 @@ export interface LeaderboardEntry {
   completed_lessons: number;
   total_points: number;
 }
+
+export interface AccessAuditLog {
+  id: string;
+  actor_id: string | null;
+  target_user_id: string | null;
+  kit_id: string | null;
+  action: "grant_kit" | "revoke_kit" | "code_redeem" | "role_change";
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface LessonAttachment {
+  id: string;
+  lesson_id: string;
+  title: string;
+  file_url: string;
+  file_type: string;
+  created_at: string;
+}
+
+export interface LessonFeedback {
+  user_id: string;
+  lesson_id: string;
+  helpful: boolean;
+  comment: string;
+  updated_at: string;
+}
+
+export interface CertificateRecord {
+  id: string;
+  user_id: string;
+  trail_id: string;
+  validation_code: string;
+  student_name: string;
+  trail_title: string;
+  lesson_count: number;
+  total_duration_seconds: number;
+  issued_at: string;
+}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BarChart3,
   BookOpen,
   KeyRound,
   LayoutDashboard,
@@ -17,6 +18,7 @@ const ADMIN_TABS = [
   { href: "/admin/trilhas", label: "Trilhas e Aulas", icon: BookOpen, exact: false },
   { href: "/admin/codigos", label: "Códigos", icon: KeyRound, exact: false },
   { href: "/admin/usuarios", label: "Usuários", icon: Users, exact: false },
+  { href: "/admin/relatorios", label: "Relatórios", icon: BarChart3, exact: false },
 ];
 
 export function AdminSubnav() {

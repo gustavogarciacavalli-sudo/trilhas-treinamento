@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   Lock,
+  Sparkles,
 } from "lucide-react";
 import { MediaCover } from "@/components/shared/media-cover";
 import { RedeemCodeDialog } from "@/components/kits/redeem-code-dialog";
@@ -24,6 +25,8 @@ import { formatDuration } from "@/lib/utils";
 
 export function TrailCard({ trail }: { trail: EnrichedTrail }) {
   if (!trail.hasAccess) {
+    const kitNames = trail.requiredKits.map((k) => k.name).join(" ou ");
+
     return (
       <Card className="group flex flex-col overflow-hidden opacity-95">
         <div className="relative">
@@ -34,32 +37,40 @@ export function TrailCard({ trail }: { trail: EnrichedTrail }) {
             variant="trail"
           />
           <div className="absolute left-4 top-4 flex flex-wrap gap-1.5">
-            <Badge variant="secondary" className="bg-background/85 backdrop-blur-md">
+            <Badge
+              variant="secondary"
+              className="bg-background/85 backdrop-blur-md"
+            >
               <Lock className="h-3 w-3" />
               Bloqueada
             </Badge>
-            {trail.requiredKits.map((kit) => (
+            {trail.isNew && (
               <Badge
-                key={kit.id}
                 variant="accent"
                 className="bg-background/85 backdrop-blur-md"
               >
-                {kit.badge_label}
+                <Sparkles className="h-3 w-3" />
+                Novo
               </Badge>
-            ))}
+            )}
           </div>
         </div>
 
         <CardHeader className="flex-1 space-y-2 pb-4">
           <CardTitle className="line-clamp-2 text-lg">{trail.title}</CardTitle>
-          <CardDescription className="line-clamp-3">
+          <CardDescription className="line-clamp-2">
             {trail.description}
           </CardDescription>
+          {kitNames && (
+            <p className="pt-1 text-xs font-medium text-accent-foreground">
+              Liberada pelo <span className="underline">{kitNames}</span>
+            </p>
+          )}
         </CardHeader>
 
         <CardFooter className="pt-0">
           <RedeemCodeDialog
-            triggerLabel="Tenho um código"
+            triggerLabel="Ativar meu código"
             triggerVariant="outline"
             triggerClassName="w-full"
             trailHint={trail.title}
@@ -88,9 +99,20 @@ export function TrailCard({ trail }: { trail: EnrichedTrail }) {
         />
         <div className="absolute left-4 top-4 flex flex-wrap gap-1.5">
           {trail.isCompleted ? (
-            <Badge variant="success" className="bg-background/85 backdrop-blur-md">
+            <Badge
+              variant="success"
+              className="bg-background/85 backdrop-blur-md"
+            >
               <CheckCircle2 className="h-3 w-3" />
-              Concluída
+              Concluído
+            </Badge>
+          ) : trail.isNew ? (
+            <Badge
+              variant="accent"
+              className="bg-background/85 backdrop-blur-md"
+            >
+              <Sparkles className="h-3 w-3" />
+              Novo
             </Badge>
           ) : (
             trail.requiredKits.map((kit) => (
@@ -120,7 +142,7 @@ export function TrailCard({ trail }: { trail: EnrichedTrail }) {
           <span className="inline-flex items-center gap-1.5">
             <BookOpen className="h-3.5 w-3.5 text-primary" />
             {trail.courseCount}{" "}
-            {trail.courseCount === 1 ? "curso" : "cursos"}
+            {trail.courseCount === 1 ? "módulo" : "módulos"}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Clock className="h-3.5 w-3.5 text-primary" />
