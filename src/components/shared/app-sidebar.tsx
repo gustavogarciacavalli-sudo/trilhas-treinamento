@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { signOutAction } from "@/actions/auth";
 import { BrandLogo } from "@/components/shared/brand-logo";
+import { ScrollProgressBar } from "@/components/shared/motion-primitives";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -107,13 +108,20 @@ export function AppSidebarShell({
               href={item.href}
               title={isCompact ? item.label : undefined}
               className={cn(
-                "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
+                "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                 isCompact && "justify-center px-0",
                 active
-                  ? "border border-primary/35 bg-primary/14 text-accent-foreground shadow-[0_0_20px_-8px_var(--primary-glow)]"
-                  : "border border-transparent text-muted-foreground hover:bg-secondary/75 hover:text-foreground"
+                  ? "text-accent-foreground"
+                  : "text-muted-foreground hover:bg-secondary/75 hover:text-foreground"
               )}
             >
+              {active && (
+                <motion.span
+                  layoutId={isCompact ? "sidebar-active-compact" : "sidebar-active-pill"}
+                  transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                  className="absolute inset-0 -z-10 rounded-xl border border-primary/35 bg-primary/14 shadow-[0_0_20px_-8px_var(--primary-glow)]"
+                />
+              )}
               <Icon
                 className={cn(
                   "h-[18px] w-[18px] shrink-0 transition-colors",
@@ -181,6 +189,7 @@ export function AppSidebarShell({
 
   return (
     <div className="flex min-h-dvh w-full">
+      <ScrollProgressBar />
       {/* Barra lateral Desktop (recolhível) */}
       <aside
         className={cn(
@@ -275,12 +284,19 @@ export function AppSidebarShell({
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition-colors",
+                    "relative flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition-colors",
                     active
                       ? "text-primary"
                       : "text-muted-foreground hover:text-foreground"
                   )}
                 >
+                  {active && (
+                    <motion.span
+                      layoutId="mobile-active-dot"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                      className="absolute top-0 h-[2.5px] w-7 rounded-full bg-primary shadow-[0_0_10px_var(--primary-glow)]"
+                    />
+                  )}
                   <Icon className={cn("h-5 w-5", active && "drop-shadow-[0_0_8px_var(--primary-glow)]")} />
                   <span className="leading-none">{item.label}</span>
                 </Link>

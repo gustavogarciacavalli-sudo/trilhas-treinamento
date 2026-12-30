@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
   AlertTriangle,
@@ -55,24 +56,30 @@ function StatusMessage({ state }: { state: AuthActionResult | null }) {
 
   if (state.error) {
     return (
-      <div
+      <motion.div
         role="alert"
+        initial={{ opacity: 0, x: -6 }}
+        animate={{ opacity: 1, x: [0, 5, -4, 3, 0] }}
+        transition={{ duration: 0.35 }}
         className="flex items-start gap-2.5 rounded-xl border border-destructive/35 bg-destructive/10 p-3.5 text-sm text-destructive"
       >
         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
         <span>{state.error}</span>
-      </div>
+      </motion.div>
     );
   }
 
   return (
-    <div
+    <motion.div
       role="status"
+      initial={{ opacity: 0, scale: 0.97 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.25 }}
       className="flex items-start gap-2.5 rounded-xl border border-success/35 bg-success/10 p-3.5 text-sm text-success"
     >
       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
       <span>{state.success}</span>
-    </div>
+    </motion.div>
   );
 }
 
@@ -182,7 +189,7 @@ export function LoginForm({
 
   return (
     <MotionFade>
-      <Card featured className="p-1">
+      <Card featured className="auth-sheen-overlay p-1">
         <CardHeader className="space-y-2 pb-4">
           {pendingActivationCode && (
             <div className="mb-1 flex items-start gap-2.5 rounded-xl border border-primary/35 bg-primary/12 p-3 text-xs text-foreground">
@@ -245,36 +252,56 @@ export function LoginForm({
               />
             </div>
 
-            {mode === "password" ? (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password">Senha</Label>
-                  <Link
-                    href="/recuperar-senha"
-                    className="text-xs font-medium text-accent-foreground hover:underline"
-                  >
-                    Esqueceu a senha?
-                  </Link>
-                </div>
-                <PasswordInput
-                  id="password"
-                  name="password"
-                  autoComplete="current-password"
-                  onCapsChange={setCapsLockOn}
-                />
-                {capsLockOn && (
-                  <p className="flex items-center gap-1.5 text-xs text-warning">
-                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                    Caps Lock ativado — atenção às maiúsculas.
-                  </p>
-                )}
-              </div>
-            ) : (
-              <p className="rounded-xl border border-border bg-secondary/40 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
-                Ideal para acessar pelo celular: enviaremos um link único para o
-                seu e-mail cadastrado. Basta tocar no link para entrar direto.
-              </p>
-            )}
+            <AnimatePresence mode="wait" initial={false}>
+              {mode === "password" ? (
+                <motion.div
+                  key="password-pane"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.2 }}
+                  className="space-y-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="password">Senha</Label>
+                    <Link
+                      href="/recuperar-senha"
+                      className="text-xs font-medium text-accent-foreground hover:underline"
+                    >
+                      Esqueceu a senha?
+                    </Link>
+                  </div>
+                  <PasswordInput
+                    id="password"
+                    name="password"
+                    autoComplete="current-password"
+                    onCapsChange={setCapsLockOn}
+                  />
+                  {capsLockOn && (
+                    <motion.p
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="flex items-center gap-1.5 text-xs text-warning"
+                    >
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                      Caps Lock ativado — atenção às maiúsculas.
+                    </motion.p>
+                  )}
+                </motion.div>
+              ) : (
+                <motion.p
+                  key="magic-pane"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.2 }}
+                  className="rounded-xl border border-border bg-secondary/40 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground"
+                >
+                  Ideal para acessar pelo celular: enviaremos um link único para o
+                  seu e-mail cadastrado. Basta tocar no link para entrar direto.
+                </motion.p>
+              )}
+            </AnimatePresence>
 
             <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
               <input
@@ -291,7 +318,7 @@ export function LoginForm({
             <Button
               type="submit"
               size="lg"
-              className="w-full"
+              className="group w-full"
               disabled={isPending}
             >
               {isPending ? (
@@ -307,7 +334,7 @@ export function LoginForm({
               ) : (
                 <>
                   Entrar na plataforma
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
                 </>
               )}
             </Button>
@@ -354,7 +381,7 @@ export function SignUpForm({ nextPath = "/dashboard" }: { nextPath?: string }) {
 
   return (
     <MotionFade>
-      <Card featured className="p-1">
+      <Card featured className="auth-sheen-overlay p-1">
         <CardHeader className="space-y-2 pb-5">
           {pendingActivationCode && (
             <div className="mb-1 flex items-start gap-2.5 rounded-xl border border-primary/35 bg-primary/12 p-3 text-xs text-foreground">
@@ -492,7 +519,7 @@ export function RecoverPasswordForm() {
 
   return (
     <MotionFade>
-      <Card featured className="p-1">
+      <Card featured className="auth-sheen-overlay p-1">
         <CardHeader className="space-y-2 pb-5">
           <CardTitle className="text-2xl font-bold tracking-[-0.055em] sm:text-[30px]">
             Recuperar senha
@@ -573,7 +600,7 @@ export function UpdatePasswordForm() {
 
   return (
     <MotionFade>
-      <Card featured className="p-1">
+      <Card featured className="auth-sheen-overlay p-1">
         <CardHeader className="space-y-2 pb-5">
           <CardTitle className="text-2xl font-bold tracking-[-0.055em] sm:text-[30px]">
             Definir nova senha

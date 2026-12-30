@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   CheckCircle2,
@@ -194,8 +195,16 @@ export function CoursePlayerView({
           </div>
         </div>
 
-        <Card>
-          <CardHeader className="space-y-3">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={activeLesson.id}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2 }}
+          >
+            <Card>
+              <CardHeader className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant={isCompleted ? "success" : "accent"}>
                 {isCompleted
@@ -360,7 +369,9 @@ export function CoursePlayerView({
               )}
             </div>
           </CardContent>
-        </Card>
+            </Card>
+          </motion.div>
+        </AnimatePresence>
       </div>
 
       {/* Coluna lateral: Lista de aulas do curso */}
@@ -397,7 +408,13 @@ export function CoursePlayerView({
               >
                 <div className="mt-0.5 shrink-0">
                   {done ? (
-                    <CheckCircle2 className="h-4 w-4 text-success" />
+                    <motion.div
+                      initial={{ scale: 0.5 }}
+                      animate={{ scale: [0.5, 1.25, 1] }}
+                      transition={{ duration: 0.35 }}
+                    >
+                      <CheckCircle2 className="h-4 w-4 text-success" />
+                    </motion.div>
                   ) : isCurrent ? (
                     <Play className="h-4 w-4 fill-primary text-primary" />
                   ) : (

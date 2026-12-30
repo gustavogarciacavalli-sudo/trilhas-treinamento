@@ -21,7 +21,7 @@ export function BrandLogo({
     <div className={cn("inline-flex items-center gap-2.5 group", className)}>
       <div
         className={cn(
-          "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105",
+          "brand-glow-breathe flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3",
           hasCustomImage
             ? "border border-primary/30 bg-card/90 shadow-[0_0_20px_var(--primary-glow)]"
             : "btn-cosmic text-primary-foreground"

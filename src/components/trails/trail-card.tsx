@@ -28,7 +28,7 @@ export function TrailCard({ trail }: { trail: EnrichedTrail }) {
     const kitNames = trail.requiredKits.map((k) => k.name).join(" ou ");
 
     return (
-      <Card className="group flex flex-col overflow-hidden opacity-95">
+      <Card className="card-lift-glow group flex flex-col overflow-hidden opacity-95">
         <div className="relative">
           <MediaCover
             src={trail.thumbnail_url}
@@ -47,7 +47,7 @@ export function TrailCard({ trail }: { trail: EnrichedTrail }) {
             {trail.isNew && (
               <Badge
                 variant="accent"
-                className="bg-background/85 backdrop-blur-md"
+                className="badge-pulse-soft bg-background/85 backdrop-blur-md"
               >
                 <Sparkles className="h-3 w-3" />
                 Novo
@@ -89,7 +89,7 @@ export function TrailCard({ trail }: { trail: EnrichedTrail }) {
   return (
     <Card
       featured={trail.progressPct > 0 && !trail.isCompleted}
-      className="group flex flex-col overflow-hidden transition-all duration-200 hover:border-primary/45"
+      className="card-lift-glow group flex flex-col overflow-hidden hover:border-primary/45"
     >
       <Link href={`/trilhas/${trail.slug}`} className="relative block">
         <MediaCover

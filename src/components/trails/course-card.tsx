@@ -87,7 +87,7 @@ export function CourseCard({
   }
 
   return (
-    <Card className="group flex flex-col overflow-hidden transition-all duration-200 hover:border-primary/45">
+    <Card className="card-lift-glow group flex flex-col overflow-hidden hover:border-primary/45">
       <Link href={href} className="relative block">
         <MediaCover
           src={course.thumbnail_url}

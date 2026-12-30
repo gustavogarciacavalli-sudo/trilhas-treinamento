@@ -15,6 +15,7 @@ import {
 import { DynamicGreeting } from "@/components/shared/dynamic-greeting";
 import { EmptyState } from "@/components/shared/empty-state";
 import { MotionFade } from "@/components/shared/motion-fade";
+import { MotionStagger, MotionStaggerItem } from "@/components/shared/motion-primitives";
 import { StatCard } from "@/components/shared/stat-card";
 import { RedeemCodeDialog } from "@/components/kits/redeem-code-dialog";
 import { TrailCard } from "@/components/trails/trail-card";
@@ -75,7 +76,7 @@ export default async function DashboardPage() {
         <div className="flex flex-col gap-3 rounded-2xl border border-primary/35 bg-primary/10 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary/20 text-primary">
-              <Bell className="h-4 w-4" />
+              <Bell className="bell-swing h-4 w-4" />
             </div>
             <div className="space-y-0.5">
               <p className="text-sm font-semibold text-foreground">
@@ -209,11 +210,13 @@ export default async function DashboardPage() {
             </Link>
           </div>
 
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <MotionStagger className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {topUnlockedTrails.map((trail) => (
-              <TrailCard key={trail.id} trail={trail} />
+              <MotionStaggerItem key={trail.id}>
+                <TrailCard trail={trail} />
+              </MotionStaggerItem>
             ))}
-          </div>
+          </MotionStagger>
         </section>
       )}
 
