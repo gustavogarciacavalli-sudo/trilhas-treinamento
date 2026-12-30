@@ -1,0 +1,112 @@
+export type UserRole = "aluno" | "admin";
+
+export interface Profile {
+  id: string;
+  full_name: string;
+  avatar_url: string | null;
+  role: UserRole;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Kit {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  badge_label: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Trail {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  thumbnail_url: string | null;
+  order_index: number;
+  is_published: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface KitTrail {
+  kit_id: string;
+  trail_id: string;
+  created_at: string;
+}
+
+export interface Module {
+  id: string;
+  trail_id: string;
+  title: string;
+  description: string;
+  order_index: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Lesson {
+  id: string;
+  module_id: string;
+  title: string;
+  description: string;
+  youtube_id: string;
+  order_index: number;
+  duration_seconds: number;
+  is_published: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UserKit {
+  id: string;
+  user_id: string;
+  kit_id: string;
+  source: "code" | "admin" | "seed";
+  activation_code_id: string | null;
+  granted_by: string | null;
+  granted_at: string;
+}
+
+export interface ActivationCode {
+  id: string;
+  code: string;
+  kit_id: string;
+  is_active: boolean;
+  expires_at: string | null;
+  redeemed_by: string | null;
+  redeemed_at: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface LessonProgress {
+  user_id: string;
+  lesson_id: string;
+  completed: boolean;
+  completed_at: string;
+  updated_at: string;
+}
+
+export interface GameScore {
+  id: string;
+  user_id: string;
+  challenge_slug: string;
+  score: number;
+  time_seconds: number;
+  moves_count: number;
+  accuracy_pct: number;
+  created_at: string;
+}
+
+export interface LeaderboardEntry {
+  rank_position: number;
+  user_id: string;
+  display_name: string;
+  best_game_score: number;
+  completed_lessons: number;
+  total_points: number;
+}
