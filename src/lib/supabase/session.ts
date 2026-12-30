@@ -1,7 +1,7 @@
 import "./node-ws-polyfill";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isSupabaseConfigured } from "./env";
+import { getSupabasePublicEnv, isSupabaseConfigured } from "./env";
 
 const PROTECTED_PREFIXES = [
   "/dashboard",
@@ -22,9 +22,10 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse;
   }
 
+  const { url, anonKey } = getSupabasePublicEnv();
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    url,
+    anonKey,
     {
       cookies: {
         getAll() {
