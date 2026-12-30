@@ -24,7 +24,7 @@ BEGIN
 END;
 $$;
 
--- 1. PROFILES
+-- 1. PROFILES (compatível tanto com banco limpo quanto com projeto Supabase que já possua public.profiles)
 CREATE TABLE IF NOT EXISTS public.profiles (
   id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   full_name text NOT NULL DEFAULT '',
@@ -33,6 +33,27 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS full_name text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS avatar_url text,
+  ADD COLUMN IF NOT EXISTS role public.user_role NOT NULL DEFAULT 'aluno',
+  ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now(),
+  ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'profiles'
+      AND column_name = 'name'
+  ) THEN
+    EXECUTE 'UPDATE public.profiles SET full_name = COALESCE(NULLIF(trim(name), ''''), full_name) WHERE full_name = ''''';
+  END IF;
+END
+$$;
 
 -- 2. KITS
 CREATE TABLE IF NOT EXISTS public.kits (
@@ -206,7 +227,11 @@ BEGIN
     ),
     'aluno'
   )
-  ON CONFLICT (id) DO NOTHING;
+  ON CONFLICT (id) DO UPDATE
+    SET full_name = CASE
+      WHEN COALESCE(trim(public.profiles.full_name), '') = '' THEN EXCLUDED.full_name
+      ELSE public.profiles.full_name
+    END;
 
   RETURN NEW;
 END;
