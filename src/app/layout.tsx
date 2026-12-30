@@ -29,6 +29,7 @@ export const metadata: Metadata = {
     description: siteTheme.brand.tagline,
     locale: "pt_BR",
     type: "website",
+    images: ["/vendpago-mark.png"],
   },
 };
 

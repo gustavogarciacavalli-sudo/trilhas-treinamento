@@ -90,7 +90,7 @@ export const siteTheme: SiteThemeConfig = {
     copyrightYear: 2026,
   },
   logo: {
-    imageUrl: "/vendpago-mark.svg",
+    imageUrl: "/vendpago-mark.png",
     imageAlt: "Logo Vendpago Academy",
     svgPaths: [
       "M12 2L3 7l9 5 9-5-9-5z",

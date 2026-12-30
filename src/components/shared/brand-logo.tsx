@@ -32,7 +32,7 @@ export function BrandLogo({
           <img
             src={siteTheme.logo.imageUrl}
             alt={siteTheme.logo.imageAlt}
-            className="h-6 w-6 object-contain"
+            className="h-7 w-7 object-contain"
           />
         ) : (
           <svg
