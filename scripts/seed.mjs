@@ -46,6 +46,9 @@ const IDS = {
   trail2: "33333333-3333-4333-8333-333333333302",
   mod1_1: "44444444-4444-4444-8444-444444444101",
   mod1_2: "44444444-4444-4444-8444-444444444102",
+  mod1_3: "44444444-4444-4444-8444-444444444103",
+  mod1_4: "44444444-4444-4444-8444-444444444104",
+  mod1_5: "44444444-4444-4444-8444-444444444105",
   mod2_1: "44444444-4444-4444-8444-444444444201",
   mod2_2: "44444444-4444-4444-8444-444444444202",
 };
@@ -131,11 +134,11 @@ async function main() {
   const { error: kitsError } = await supabase.from("kits").upsert([
     {
       id: IDS.kit1,
-      slug: "kit-1-essencial",
-      name: "Kit 1 — Instalação Essencial",
+      slug: "kit-vending-machine",
+      name: "Kit para Vending Machine",
       description:
-        "Libera a trilha completa de preparação, montagem física e configuração inicial do equipamento em campo.",
-      badge_label: "Kit 1",
+        "Libera a trilha completa para Vending Machine: introdução básica, instalação do Payblu, configuração da maquininha, navegação no ERP e configurações avançadas.",
+      badge_label: "Vending Machine",
       is_active: true,
     },
     {
@@ -154,10 +157,10 @@ async function main() {
   const { error: trailsError } = await supabase.from("trails").upsert([
     {
       id: IDS.trail1,
-      slug: "instalacao-e-configuracao-inicial",
-      title: "Trilha 1: Instalação e Configuração Inicial",
+      slug: "kit-para-vending-machine",
+      title: "Kit para Vending Machine",
       description:
-        "Aprenda passo a passo desde a conferência dos componentes na bancada até o primeiro acionamento seguro e validação de rede.",
+        "Passo a passo completo do zero ao avançado: introdução básica, instalação do Payblu, configuração da maquininha, navegação no ERP e configurações avançadas.",
       order_index: 1,
       is_published: true,
     },
@@ -180,21 +183,42 @@ async function main() {
   ]);
   if (ktError) throw ktError;
 
-  // Módulos
+  // Cursos (tabela modules)
   const { error: modError } = await supabase.from("modules").upsert([
     {
       id: IDS.mod1_1,
       trail_id: IDS.trail1,
-      title: "Módulo 1 — Desembalagem e Segurança na Bancada",
-      description: "Checklist físico dos itens do Kit 1 e preparação elétrica.",
+      title: "Introdução Básica",
+      description: "Visão geral do funcionamento da solução e conferência dos itens do kit.",
       order_index: 1,
     },
     {
       id: IDS.mod1_2,
       trail_id: IDS.trail1,
-      title: "Módulo 2 — Montagem e Primeiro Acionamento",
-      description: "Conexões principais, pareamento e teste funcional.",
+      title: "Como Instalar seu Payblu",
+      description: "Montagem física, alimentação elétrica, chicotes e verificação inicial.",
       order_index: 2,
+    },
+    {
+      id: IDS.mod1_3,
+      trail_id: IDS.trail1,
+      title: "Como Configurar sua Maquininha",
+      description: "Ativação, conexão de rede, pareamento e teste real de pagamento.",
+      order_index: 3,
+    },
+    {
+      id: IDS.mod1_4,
+      trail_id: IDS.trail1,
+      title: "Como Navegar no ERP",
+      description: "Acompanhamento de máquinas, vendas em tempo real e relatórios.",
+      order_index: 4,
+    },
+    {
+      id: IDS.mod1_5,
+      trail_id: IDS.trail1,
+      title: "Configurações Avançadas",
+      description: "Parâmetros finos, diagnóstico de falhas e boas práticas de operação.",
+      order_index: 5,
     },
     {
       id: IDS.mod2_1,
@@ -213,39 +237,116 @@ async function main() {
   ]);
   if (modError) throw modError;
 
-  // Aulas
+  // Aulas (substitua os youtube_id pelos seus vídeos não listados no painel Admin -> Trilhas)
   const { error: lessonsError } = await supabase.from("lessons").upsert([
     {
       id: "55555555-5555-4555-8555-555555555101",
       module_id: IDS.mod1_1,
-      title: "Boas-vindas e conferência completa dos itens do Kit 1",
+      title: "Boas-vindas e visão geral da Vending Machine",
       description:
-        "Conheça cada item que acompanha o Kit 1 e como organizar sua bancada antes da instalação.",
+        "Apresentação do treinamento e de como todos os módulos se conectam na operação do dia a dia.",
       youtube_id: "M7lc1UVf-VE",
       order_index: 1,
-      duration_seconds: 420,
+      duration_seconds: 210,
       is_published: true,
     },
     {
       id: "55555555-5555-4555-8555-555555555102",
       module_id: IDS.mod1_1,
-      title: "Normas de segurança elétrica e EPIs recomendados",
+      title: "Conferência completa dos itens do Kit",
       description:
-        "Procedimentos indispensáveis para evitar curto-circuito e danos aos conectores durante a montagem.",
+        "Checklist de cabos, conectores, Payblu e acessórios antes de iniciar a instalação em campo.",
       youtube_id: "Tn6-PIqc4UM",
       order_index: 2,
-      duration_seconds: 540,
+      duration_seconds: 300,
       is_published: true,
     },
     {
       id: "55555555-5555-4555-8555-555555555103",
       module_id: IDS.mod1_2,
-      title: "Fixação mecânica, cabeamento e primeiro boot guiado",
+      title: "Instalação física e elétrica do Payblu",
       description:
-        "Sequência correta de conexão dos cabos, alimentação estabilizada e verificação dos LEDs de status.",
+        "Passo a passo de fixação, ligação da alimentação e conexão dos chicotes na vending machine.",
       youtube_id: "SqcY0GlETPk",
       order_index: 1,
-      duration_seconds: 780,
+      duration_seconds: 500,
+      is_published: true,
+    },
+    {
+      id: "55555555-5555-4555-8555-555555555104",
+      module_id: IDS.mod1_2,
+      title: "Verificação dos LEDs e primeiro acionamento",
+      description:
+        "Como interpretar o status dos LEDs e confirmar que o Payblu está pronto para comunicar.",
+      youtube_id: "M7lc1UVf-VE",
+      order_index: 2,
+      duration_seconds: 280,
+      is_published: true,
+    },
+    {
+      id: "55555555-5555-4555-8555-555555555105",
+      module_id: IDS.mod1_3,
+      title: "Ativação e conexão de rede da maquininha",
+      description:
+        "Configuração inicial de Wi-Fi/4G, pareamento com o equipamento e validação de sinal.",
+      youtube_id: "Tn6-PIqc4UM",
+      order_index: 1,
+      duration_seconds: 375,
+      is_published: true,
+    },
+    {
+      id: "55555555-5555-4555-8555-555555555106",
+      module_id: IDS.mod1_3,
+      title: "Realizando o primeiro teste de pagamento",
+      description:
+        "Simulação de compra completa para garantir aprovação do pagamento e liberação do produto.",
+      youtube_id: "SqcY0GlETPk",
+      order_index: 2,
+      duration_seconds: 250,
+      is_published: true,
+    },
+    {
+      id: "55555555-5555-4555-8555-555555555107",
+      module_id: IDS.mod1_4,
+      title: "Tour pelo painel principal e status das máquinas",
+      description:
+        "Aprenda a localizar seus equipamentos, acompanhar status online e consultar vendas em tempo real.",
+      youtube_id: "M7lc1UVf-VE",
+      order_index: 1,
+      duration_seconds: 450,
+      is_published: true,
+    },
+    {
+      id: "55555555-5555-4555-8555-555555555108",
+      module_id: IDS.mod1_4,
+      title: "Relatórios financeiros e gestão de alertas",
+      description:
+        "Como extrair fechamentos, conferir recebimentos e configurar notificações no ERP.",
+      youtube_id: "Tn6-PIqc4UM",
+      order_index: 2,
+      duration_seconds: 360,
+      is_published: true,
+    },
+    {
+      id: "55555555-5555-4555-8555-555555555109",
+      module_id: IDS.mod1_5,
+      title: "Ajustes avançados de operação e parâmetros",
+      description:
+        "Configurações específicas de comunicação, tabela de valores e comportamento sob demanda.",
+      youtube_id: "SqcY0GlETPk",
+      order_index: 1,
+      duration_seconds: 540,
+      is_published: true,
+    },
+    {
+      id: "55555555-5555-4555-8555-555555555110",
+      module_id: IDS.mod1_5,
+      title: "Diagnóstico rápido e resolução de ocorrências",
+      description:
+        "Checklist prático para identificar e resolver as dúvidas mais comuns em campo.",
+      youtube_id: "M7lc1UVf-VE",
+      order_index: 2,
+      duration_seconds: 465,
       is_published: true,
     },
     {
