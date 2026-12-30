@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { buildThemeCss, siteTheme } from "@/config/theme";
 import { ThemeProvider } from "@/components/shared/theme-provider";
+import { CosmicBackdrop } from "@/components/shared/cosmic-backdrop";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
+  display: "swap",
 });
 
 const geistMono = Geist_Mono({
@@ -48,9 +50,12 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} min-h-dvh bg-background font-sans text-foreground antialiased`}
+        className={`${inter.variable} ${geistMono.variable} relative min-h-dvh bg-background font-sans text-foreground antialiased`}
       >
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <CosmicBackdrop />
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );

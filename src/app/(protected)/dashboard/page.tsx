@@ -4,6 +4,7 @@ import {
   Lock,
   PackageCheck,
   ShieldCheck,
+  Sparkles,
   Video,
 } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
@@ -54,12 +55,20 @@ export default async function DashboardPage() {
       .select("*")
       .order("order_index", { ascending: true })
       .returns<Trail[]>(),
-    // Esta query respeita o RLS do banco: retorna APENAS aulas liberadas pelos kits do usuário (ou todas se admin)
     supabase
       .from("lessons")
       .select("id, module_id, title, duration_seconds, order_index")
       .order("order_index", { ascending: true })
-      .returns<Omit<Lesson, "youtube_id" | "description" | "is_published" | "created_at" | "updated_at">[]>(),
+      .returns<
+        Omit<
+          Lesson,
+          | "youtube_id"
+          | "description"
+          | "is_published"
+          | "created_at"
+          | "updated_at"
+        >[]
+      >(),
   ]);
 
   const profile = profileRes.data;
@@ -69,75 +78,81 @@ export default async function DashboardPage() {
   const trails = trailsRes.data || [];
   const accessibleLessons = lessonsRes.data || [];
   const isAdmin = profile?.role === "admin";
+  const firstName = (profile?.full_name || "Aluno").split(" ")[0];
 
   return (
-    <MotionFade className="space-y-8">
+    <MotionFade className="space-y-9">
       <PageHeader
-        eyebrow="Ambiente Autenticado • Fase 1"
-        title={`Olá, ${profile?.full_name || "Aluno"}!`}
-        description="Sua sessão, perfil e políticas de Row Level Security (RLS) no Supabase estão ativos. Confira abaixo os kits vinculados à sua conta e o retorno real autorizado pelo banco."
+        eyebrow="Área do Aluno • Acesso por Kit"
+        title={`Bem-vindo, ${firstName}.`}
+        highlight="Seu painel está ativo."
+        description="Acesso autenticado via Supabase SSR com Row Level Security validando em tempo real quais kits e aulas sua conta pode visualizar."
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
-          label="Perfil de acesso"
-          value={isAdmin ? "Administrador" : "Aluno"}
-          helper="Protegido por RLS + Trigger no Postgres"
-          icon={ShieldCheck}
-        />
-        <StatCard
+          featured
           label="Meus Kits ativos"
-          value={isAdmin ? "Todos (Admin)" : activeKits.length}
-          helper="Acesso cumulativo por kit"
+          value={isAdmin ? "Todos" : activeKits.length}
+          helper="Liberação cumulativa automática"
           icon={PackageCheck}
         />
         <StatCard
-          label="Aulas visíveis via RLS"
+          label="Aulas liberadas (RLS)"
           value={accessibleLessons.length}
-          helper="Filtradas diretamente no banco"
+          helper="Autorizadas direto pelo Postgres"
           icon={Video}
+        />
+        <StatCard
+          label="Nível da conta"
+          value={isAdmin ? "Admin" : "Aluno"}
+          helper="Protegido contra alteração"
+          icon={ShieldCheck}
         />
       </div>
 
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold text-foreground">
-          Kits vinculados à sua conta
-        </h2>
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-bold tracking-[-0.04em] text-foreground">
+            Kits vinculados à sua conta
+          </h2>
+        </div>
 
         {isAdmin ? (
-          <Card className="border-primary/30 bg-accent/25">
+          <Card featured>
             <CardHeader>
-              <div className="flex items-center gap-2">
-                <Badge variant="default">Acesso Total Admin</Badge>
-              </div>
-              <CardTitle className="mt-1">
-                Conta administrativa validada
+              <span className="tag-cosmic">
+                <Sparkles className="h-3.5 w-3.5" />
+                Supervisão Administrativa
+              </span>
+              <CardTitle className="mt-2 text-xl">
+                Acesso irrestrito a todas as trilhas e kits
               </CardTitle>
               <CardDescription>
-                Administradores visualizam todas as trilhas, módulos e aulas e
-                poderão gerenciar Kits, Códigos e Usuários no painel Admin (Fase
-                3).
+                Sua conta possui perfil <strong>admin</strong>. Na Fase 3 você
+                também terá acesso ao painel completo de CRUD de Kits, Trilhas,
+                Códigos e Usuários.
               </CardDescription>
             </CardHeader>
           </Card>
         ) : activeKits.length === 0 ? (
           <EmptyState
             icon={Lock}
-            title="Nenhum kit ativado ainda"
-            description="Sua conta ainda não possui kits vinculados. Na Fase 3 adicionaremos o formulário de resgate de código diretamente aqui no painel."
+            title="Nenhum kit ativado na sua conta"
+            description="Resgate o código de ativação que acompanha seu kit (Fase 3) para desbloquear suas trilhas de treinamento."
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
-            {activeKits.map((kit) => (
-              <Card key={kit.id}>
-                <CardHeader className="space-y-2">
+            {activeKits.map((kit, idx) => (
+              <Card key={kit.id} featured={idx === 0}>
+                <CardHeader className="space-y-2.5">
                   <div className="flex items-center justify-between">
                     <Badge variant="success">
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      {kit.badge_label} Ativo
+                      {kit.badge_label} Liberado
                     </Badge>
                   </div>
-                  <CardTitle>{kit.name}</CardTitle>
+                  <CardTitle className="text-xl">{kit.name}</CardTitle>
                   <CardDescription>{kit.description}</CardDescription>
                 </CardHeader>
               </Card>
@@ -146,29 +161,32 @@ export default async function DashboardPage() {
         )}
       </section>
 
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold text-foreground">
-          Catálogo de Trilhas ({trails.length})
+      <section className="space-y-4 border-t border-border pt-8">
+        <h2 className="text-xl font-bold tracking-[-0.04em] text-foreground">
+          Trilhas da plataforma ({trails.length})
         </h2>
 
         {trails.length === 0 ? (
           <EmptyState
             title="Nenhuma trilha cadastrada"
-            description="Execute o seed do banco (supabase/seed.sql ou npm run db:seed) para carregar os 2 kits, 2 trilhas e 4 usuários de demonstração."
+            description="Execute npm run db:seed para popular os kits e trilhas iniciais."
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
             {trails.map((trail) => (
               <Card key={trail.id}>
                 <CardHeader>
-                  <CardTitle>{trail.title}</CardTitle>
+                  <CardTitle className="text-lg">{trail.title}</CardTitle>
                   <CardDescription>{trail.description}</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <p className="text-xs text-muted-foreground">
-                    Na Fase 2 habilitaremos a vitrine completa com barra de
-                    progresso, cadeado nas trilhas não adquiridas e player{" "}
-                    <code className="font-mono">youtube-nocookie.com</code>.
+                    Próxima etapa (Fase 2): progresso por trilha, vitrine com
+                    cadeado para kits não adquiridos e player{" "}
+                    <code className="font-mono text-accent-foreground">
+                      youtube-nocookie.com
+                    </code>
+                    .
                   </p>
                 </CardContent>
               </Card>

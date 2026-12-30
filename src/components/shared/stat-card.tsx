@@ -7,6 +7,7 @@ interface StatCardProps {
   value: string | number;
   helper?: string;
   icon: LucideIcon;
+  featured?: boolean;
   className?: string;
 }
 
@@ -15,21 +16,24 @@ export function StatCard({
   value,
   helper,
   icon: Icon,
+  featured = false,
   className,
 }: StatCardProps) {
   return (
-    <Card className={cn("overflow-hidden", className)}>
-      <CardContent className="flex items-start justify-between gap-4 p-5">
-        <div className="space-y-1">
-          <p className="text-xs font-medium text-muted-foreground">{label}</p>
-          <p className="text-2xl font-bold tracking-tight text-foreground">
+    <Card featured={featured} className={cn("overflow-hidden", className)}>
+      <CardContent className="flex items-start justify-between gap-4 p-5 sm:p-6">
+        <div className="space-y-1.5">
+          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            {label}
+          </p>
+          <p className="text-3xl font-bold tracking-[-0.05em] text-foreground">
             {value}
           </p>
           {helper && (
             <p className="text-xs text-muted-foreground">{helper}</p>
           )}
         </div>
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/10 text-accent-foreground">
           <Icon className="h-5 w-5" />
         </div>
       </CardContent>

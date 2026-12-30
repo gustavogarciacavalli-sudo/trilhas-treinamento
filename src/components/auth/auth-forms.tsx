@@ -4,12 +4,12 @@ import * as React from "react";
 import Link from "next/link";
 import {
   AlertCircle,
+  ArrowRight,
   CheckCircle2,
   Eye,
   EyeOff,
   KeyRound,
   Loader2,
-  LogIn,
   Mail,
   UserPlus,
 } from "lucide-react";
@@ -32,7 +32,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { MotionFade } from "@/components/shared/motion-fade";
-import { siteTheme } from "@/config/theme";
 
 function StatusMessage({ state }: { state: AuthActionResult | null }) {
   if (!state?.error && !state?.success) return null;
@@ -41,7 +40,7 @@ function StatusMessage({ state }: { state: AuthActionResult | null }) {
     return (
       <div
         role="alert"
-        className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3.5 text-sm text-destructive"
+        className="flex items-start gap-2.5 rounded-xl border border-destructive/35 bg-destructive/10 p-3.5 text-sm text-destructive"
       >
         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
         <span>{state.error}</span>
@@ -52,7 +51,7 @@ function StatusMessage({ state }: { state: AuthActionResult | null }) {
   return (
     <div
       role="status"
-      className="flex items-start gap-2.5 rounded-xl border border-success/30 bg-success/10 p-3.5 text-sm text-success"
+      className="flex items-start gap-2.5 rounded-xl border border-success/35 bg-success/10 p-3.5 text-sm text-success"
     >
       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
       <span>{state.success}</span>
@@ -89,7 +88,7 @@ function PasswordInput({
         type="button"
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
-        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
       </button>
@@ -121,12 +120,14 @@ export function LoginForm({
 
   return (
     <MotionFade>
-      <Card className="shadow-md">
-        <CardHeader className="space-y-1.5">
-          <CardTitle className="text-xl sm:text-2xl">
-            Entrar na plataforma
+      <Card featured className="p-1">
+        <CardHeader className="space-y-2 pb-5">
+          <CardTitle className="text-2xl sm:text-[30px] font-bold tracking-[-0.055em]">
+            Acessar conta
           </CardTitle>
-          <CardDescription>{siteTheme.brand.tagline}</CardDescription>
+          <CardDescription>
+            Entre com seu e-mail e senha para abrir suas trilhas liberadas.
+          </CardDescription>
         </CardHeader>
 
         <form onSubmit={handleSubmit}>
@@ -152,7 +153,7 @@ export function LoginForm({
                 <Label htmlFor="password">Senha</Label>
                 <Link
                   href="/recuperar-senha"
-                  className="text-xs font-medium text-primary hover:underline"
+                  className="text-xs font-medium text-accent-foreground hover:underline"
                 >
                   Esqueceu a senha?
                 </Link>
@@ -165,8 +166,13 @@ export function LoginForm({
             </div>
           </CardContent>
 
-          <CardFooter className="flex flex-col gap-4 pt-2">
-            <Button type="submit" className="w-full" disabled={isPending}>
+          <CardFooter className="flex flex-col gap-4 pt-3">
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full"
+              disabled={isPending}
+            >
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -174,8 +180,8 @@ export function LoginForm({
                 </>
               ) : (
                 <>
-                  <LogIn className="h-4 w-4" />
-                  Entrar
+                  Entrar na plataforma
+                  <ArrowRight className="h-4 w-4" />
                 </>
               )}
             </Button>
@@ -184,9 +190,9 @@ export function LoginForm({
               Ainda não tem uma conta?{" "}
               <Link
                 href="/cadastro"
-                className="font-semibold text-primary hover:underline"
+                className="font-semibold text-accent-foreground hover:underline"
               >
-                Criar conta gratuita
+                Criar conta
               </Link>
             </p>
           </CardFooter>
@@ -212,12 +218,13 @@ export function SignUpForm() {
 
   return (
     <MotionFade>
-      <Card className="shadow-md">
-        <CardHeader className="space-y-1.5">
-          <CardTitle className="text-xl sm:text-2xl">Criar sua conta</CardTitle>
+      <Card featured className="p-1">
+        <CardHeader className="space-y-2 pb-5">
+          <CardTitle className="text-2xl sm:text-[30px] font-bold tracking-[-0.055em]">
+            Criar sua conta
+          </CardTitle>
           <CardDescription>
-            Cadastre-se para ativar o código do seu kit e liberar suas trilhas em
-            vídeo.
+            Cadastre-se para resgatar o código do seu kit e desbloquear as aulas.
           </CardDescription>
         </CardHeader>
 
@@ -272,8 +279,13 @@ export function SignUpForm() {
             </div>
           </CardContent>
 
-          <CardFooter className="flex flex-col gap-4 pt-2">
-            <Button type="submit" className="w-full" disabled={isPending}>
+          <CardFooter className="flex flex-col gap-4 pt-3">
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full"
+              disabled={isPending}
+            >
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -291,7 +303,7 @@ export function SignUpForm() {
               Já possui cadastro?{" "}
               <Link
                 href="/login"
-                className="font-semibold text-primary hover:underline"
+                className="font-semibold text-accent-foreground hover:underline"
               >
                 Fazer login
               </Link>
@@ -319,12 +331,14 @@ export function RecoverPasswordForm() {
 
   return (
     <MotionFade>
-      <Card className="shadow-md">
-        <CardHeader className="space-y-1.5">
-          <CardTitle className="text-xl sm:text-2xl">Recuperar senha</CardTitle>
+      <Card featured className="p-1">
+        <CardHeader className="space-y-2 pb-5">
+          <CardTitle className="text-2xl sm:text-[30px] font-bold tracking-[-0.055em]">
+            Recuperar senha
+          </CardTitle>
           <CardDescription>
-            Informe seu e-mail cadastrado e enviaremos um link seguro para você
-            definir uma nova senha.
+            Informe seu e-mail cadastrado para receber o link seguro de
+            redefinição.
           </CardDescription>
         </CardHeader>
 
@@ -346,8 +360,13 @@ export function RecoverPasswordForm() {
             </div>
           </CardContent>
 
-          <CardFooter className="flex flex-col gap-4 pt-2">
-            <Button type="submit" className="w-full" disabled={isPending}>
+          <CardFooter className="flex flex-col gap-4 pt-3">
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full"
+              disabled={isPending}
+            >
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -365,7 +384,7 @@ export function RecoverPasswordForm() {
               Lembrou sua senha?{" "}
               <Link
                 href="/login"
-                className="font-semibold text-primary hover:underline"
+                className="font-semibold text-accent-foreground hover:underline"
               >
                 Voltar para o login
               </Link>
@@ -393,13 +412,13 @@ export function UpdatePasswordForm() {
 
   return (
     <MotionFade>
-      <Card className="shadow-md">
-        <CardHeader className="space-y-1.5">
-          <CardTitle className="text-xl sm:text-2xl">
+      <Card featured className="p-1">
+        <CardHeader className="space-y-2 pb-5">
+          <CardTitle className="text-2xl sm:text-[30px] font-bold tracking-[-0.055em]">
             Definir nova senha
           </CardTitle>
           <CardDescription>
-            Escolha uma nova senha segura para continuar acessando suas trilhas.
+            Escolha uma nova senha segura para acessar suas trilhas.
           </CardDescription>
         </CardHeader>
 
@@ -428,8 +447,13 @@ export function UpdatePasswordForm() {
             </div>
           </CardContent>
 
-          <CardFooter className="flex flex-col gap-4 pt-2">
-            <Button type="submit" className="w-full" disabled={isPending}>
+          <CardFooter className="flex flex-col gap-4 pt-3">
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full"
+              disabled={isPending}
+            >
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />

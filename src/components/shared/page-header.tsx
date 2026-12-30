@@ -1,9 +1,11 @@
 import * as React from "react";
+import { Terminal } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface PageHeaderProps {
   eyebrow?: string;
   title: string;
+  highlight?: string;
   description?: string;
   actions?: React.ReactNode;
   className?: string;
@@ -12,6 +14,7 @@ interface PageHeaderProps {
 export function PageHeader({
   eyebrow,
   title,
+  highlight,
   description,
   actions,
   className,
@@ -19,26 +22,32 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        "flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between",
+        "flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between",
         className
       )}
     >
-      <div className="space-y-1">
+      <div className="space-y-3">
         {eyebrow && (
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+          <span className="tag-cosmic">
+            <Terminal className="h-3.5 w-3.5" />
             {eyebrow}
-          </p>
+          </span>
         )}
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          {title}
+        <h1 className="text-3xl font-bold tracking-[-0.055em] text-foreground sm:text-4xl">
+          {title}{" "}
+          {highlight && (
+            <span className="text-cosmic-gradient">{highlight}</span>
+          )}
         </h1>
         {description && (
-          <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
+          <p className="max-w-2xl text-sm text-muted-foreground leading-relaxed sm:text-[15px]">
             {description}
           </p>
         )}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && (
+        <div className="flex shrink-0 items-center gap-2.5">{actions}</div>
+      )}
     </div>
   );
 }
