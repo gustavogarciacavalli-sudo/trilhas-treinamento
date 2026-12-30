@@ -66,7 +66,7 @@ export interface StudentAcademyData {
     overallProgressPct: number;
     completedLessonsCount: number;
     totalAccessibleLessons: number;
-    certificatesCount: number;
+    activeKitsCount: number;
   };
   continueLearning: ContinueLearningTarget | null;
 }
@@ -372,7 +372,7 @@ export async function getStudentAcademyData(): Promise<StudentAcademyData | null
       overallProgressPct,
       completedLessonsCount,
       totalAccessibleLessons,
-      certificatesCount: completedTrails.length,
+      activeKitsCount: activeKits.length,
     },
     continueLearning,
   };

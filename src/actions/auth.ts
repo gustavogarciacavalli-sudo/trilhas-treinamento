@@ -85,6 +85,11 @@ export async function signUpAction(formData: FormData): Promise<AuthActionResult
   const email = String(formData.get("email") || "").trim();
   const password = String(formData.get("password") || "");
   const confirmPassword = String(formData.get("confirmPassword") || "");
+  const nextPath = String(formData.get("next") || "/dashboard");
+  const safeNext =
+    nextPath.startsWith("/") && !nextPath.startsWith("//")
+      ? nextPath
+      : "/dashboard";
 
   if (fullName.length < 2) {
     return { error: "Informe seu nome completo." };
@@ -107,7 +112,7 @@ export async function signUpAction(formData: FormData): Promise<AuthActionResult
     password,
     options: {
       data: { full_name: fullName },
-      emailRedirectTo: `${origin}/auth/callback?next=/dashboard`,
+      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(safeNext)}`,
     },
   });
 
@@ -117,7 +122,7 @@ export async function signUpAction(formData: FormData): Promise<AuthActionResult
 
   // Caso a confirmação de e-mail esteja desativada no projeto Supabase, já há sessão ativa
   if (data.session) {
-    redirect("/dashboard");
+    redirect(safeNext);
   }
 
   return {

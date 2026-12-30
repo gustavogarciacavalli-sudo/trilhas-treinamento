@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Award,
   Compass,
   HelpCircle,
   Home,
@@ -34,7 +33,6 @@ interface AppSidebarShellProps {
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Início", icon: Home, adminOnly: false },
   { href: "/trilhas", label: "Minhas trilhas", icon: Compass, adminOnly: false },
-  { href: "/certificados", label: "Certificados", icon: Award, adminOnly: false },
   { href: "/ajuda", label: "Ajuda", icon: HelpCircle, adminOnly: false },
   { href: "/conta", label: "Conta", icon: User, adminOnly: false },
   { href: "/admin", label: "Admin", icon: ShieldCheck, adminOnly: true },

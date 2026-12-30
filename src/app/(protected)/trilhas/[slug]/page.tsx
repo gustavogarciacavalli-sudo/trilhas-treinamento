@@ -6,7 +6,6 @@ import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { EmptyState } from "@/components/shared/empty-state";
 import { MotionFade } from "@/components/shared/motion-fade";
 import { RedeemCodeDialog } from "@/components/kits/redeem-code-dialog";
-import { CertificateDownloadButton } from "@/components/trails/certificate-download-button";
 import { CourseCard } from "@/components/trails/course-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -93,17 +92,6 @@ export default async function TrailDetailPage({
                 {trail.description}
               </p>
             </div>
-
-            {trail.isCompleted && (
-              <CertificateDownloadButton
-                studentName={data.fullName}
-                trailTitle={trail.title}
-                totalDurationSeconds={trail.totalDurationSeconds}
-                lessonCount={trail.lessonCount}
-                completedAt={trail.completedAt}
-                className="w-full shrink-0 sm:w-auto"
-              />
-            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-5 text-xs text-muted-foreground sm:text-sm">

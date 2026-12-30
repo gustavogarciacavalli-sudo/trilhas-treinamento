@@ -46,7 +46,7 @@ export function AccountProfileForm({
           minLength={2}
         />
         <p className="text-xs text-muted-foreground">
-          Este nome também será impresso nos seus certificados em PDF.
+          Usado na saudação inicial e na identificação da sua conta.
         </p>
       </div>
 

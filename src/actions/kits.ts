@@ -33,7 +33,7 @@ export async function redeemActivationCodeAction(
   revalidatePath("/dashboard");
   revalidatePath("/trilhas");
   revalidatePath("/conta");
-  revalidatePath("/certificados");
+  revalidatePath("/ativar");
 
   return {
     success: true,

@@ -25,8 +25,8 @@ const FAQ_ITEMS = [
     a: "Sim! O acesso é cumulativo. Sempre que você adquirir um novo kit, basta ativar o código na sua conta atual que as novas trilhas são somadas às anteriores.",
   },
   {
-    q: "Como gero meu certificado de conclusão?",
-    a: 'Ao marcar 100% das aulas de uma trilha como concluídas, o botão "Baixar certificado (PDF)" aparece automaticamente na página da trilha e na aba Certificados.',
+    q: "O código de ativação pode ser usado mais de uma vez?",
+    a: "Não. Cada código é de uso único e fica vinculado permanentemente à conta que o ativou. Se precisar de um novo acesso, fale com nossa equipe pelo WhatsApp.",
   },
   {
     q: "Meu progresso fica salvo se eu trocar de celular ou computador?",

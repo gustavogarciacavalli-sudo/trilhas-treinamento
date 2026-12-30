@@ -189,7 +189,11 @@ export function LoginForm({
             <p className="text-center text-sm text-muted-foreground">
               Ainda não tem uma conta?{" "}
               <Link
-                href="/cadastro"
+                href={
+                  nextPath && nextPath !== "/dashboard"
+                    ? `/cadastro?next=${encodeURIComponent(nextPath)}`
+                    : "/cadastro"
+                }
                 className="font-semibold text-accent-foreground hover:underline"
               >
                 Criar conta
@@ -202,7 +206,7 @@ export function LoginForm({
   );
 }
 
-export function SignUpForm() {
+export function SignUpForm({ nextPath = "/dashboard" }: { nextPath?: string }) {
   const [state, setState] = React.useState<AuthActionResult | null>(null);
   const [isPending, startTransition] = React.useTransition();
 
@@ -231,6 +235,7 @@ export function SignUpForm() {
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4">
             <StatusMessage state={state} />
+            <input type="hidden" name="next" value={nextPath} />
 
             <div className="space-y-2">
               <Label htmlFor="fullName">Nome completo</Label>

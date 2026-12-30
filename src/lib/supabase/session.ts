@@ -6,7 +6,7 @@ import { getSupabasePublicEnv, isSupabaseConfigured } from "./env";
 const PROTECTED_PREFIXES = [
   "/dashboard",
   "/trilhas",
-  "/certificados",
+  "/ativar",
   "/ajuda",
   "/conta",
   "/desafio",
@@ -62,7 +62,9 @@ export async function updateSession(request: NextRequest) {
   if (!user && isProtected) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
-    loginUrl.searchParams.set("next", pathname);
+    const fullTarget = `${pathname}${request.nextUrl.search}`;
+    loginUrl.search = "";
+    loginUrl.searchParams.set("next", fullTarget);
     return NextResponse.redirect(loginUrl);
   }
 

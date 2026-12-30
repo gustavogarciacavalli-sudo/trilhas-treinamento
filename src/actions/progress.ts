@@ -42,7 +42,6 @@ export async function toggleLessonProgressAction(
 
   revalidatePath("/dashboard");
   revalidatePath("/trilhas");
-  revalidatePath("/certificados");
   if (trailSlug) {
     revalidatePath(`/trilhas/${trailSlug}`);
     if (courseId) {

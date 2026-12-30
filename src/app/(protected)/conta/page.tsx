@@ -30,7 +30,7 @@ export default async function AccountPage() {
         eyebrow="Configurações"
         title="Minha"
         highlight="conta"
-        description="Atualize seus dados para emissão de certificados e acompanhe os kits ativos no seu perfil."
+        description="Atualize seus dados pessoais e acompanhe os kits ativos no seu perfil."
       />
 
       <div className="grid gap-6 lg:grid-cols-2">

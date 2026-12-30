@@ -36,7 +36,6 @@ export async function updateProfileNameAction(
 
   revalidatePath("/dashboard");
   revalidatePath("/conta");
-  revalidatePath("/certificados");
 
   return { success: "Nome atualizado com sucesso!" };
 }

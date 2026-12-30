@@ -3,10 +3,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   ArrowRight,
-  Award,
   CheckCircle2,
   Clock,
   Lock,
+  PackageCheck,
   Play,
   TrendingUp,
 } from "lucide-react";
@@ -123,14 +123,14 @@ export default async function DashboardPage() {
           icon={CheckCircle2}
         />
         <StatCard
-          label="Certificados"
-          value={stats.certificatesCount}
+          label="Kits ativos"
+          value={data.isAdmin ? "Todos" : stats.activeKitsCount}
           helper={
-            stats.certificatesCount > 0
-              ? "Prontos para baixar em PDF"
-              : "Conclua 100% de uma trilha para emitir"
+            data.isAdmin
+              ? "Visão completa de administrador"
+              : `${unlockedTrails.length} ${unlockedTrails.length === 1 ? "trilha liberada" : "trilhas liberadas"}`
           }
-          icon={Award}
+          icon={PackageCheck}
         />
       </div>
 
