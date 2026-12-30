@@ -193,6 +193,47 @@ export async function updatePasswordAction(
   redirect("/dashboard");
 }
 
+export async function signInWithMagicLinkAction(
+  formData: FormData
+): Promise<AuthActionResult> {
+  if (!isSupabaseConfigured()) {
+    return {
+      error: "O serviço de autenticação não está disponível neste ambiente.",
+    };
+  }
+
+  const email = String(formData.get("email") || "").trim();
+  const nextPath = String(formData.get("next") || "/dashboard");
+  const safeNext =
+    nextPath.startsWith("/") && !nextPath.startsWith("//")
+      ? nextPath
+      : "/dashboard";
+
+  if (!email) {
+    return { error: "Informe seu e-mail cadastrado." };
+  }
+
+  const origin = await resolveOrigin();
+  const supabase = await createClient();
+
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: {
+      shouldCreateUser: false,
+      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(safeNext)}`,
+    },
+  });
+
+  if (error) {
+    return { error: translateAuthError(error.message) };
+  }
+
+  return {
+    success:
+      "Enviamos um link de acesso rápido para o seu e-mail. Abra sua caixa de entrada para entrar sem senha.",
+  };
+}
+
 export async function signOutAction(): Promise<void> {
   if (isSupabaseConfigured()) {
     const supabase = await createClient();

@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
   CheckCircle2,
   Eye,
@@ -11,11 +12,13 @@ import {
   KeyRound,
   Loader2,
   Mail,
+  Sparkles,
   UserPlus,
 } from "lucide-react";
 import {
   requestPasswordResetAction,
   signInAction,
+  signInWithMagicLinkAction,
   signUpAction,
   updatePasswordAction,
   type AuthActionResult,
@@ -31,7 +34,21 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MotionFade } from "@/components/shared/motion-fade";
+
+const REMEMBERED_EMAIL_KEY = "vendpago_remembered_email";
+
+function extractActivationCodeFromNext(nextPath: string): string | null {
+  try {
+    if (!nextPath.includes("/ativar")) return null;
+    const url = new URL(nextPath, "http://localhost");
+    const code = url.searchParams.get("codigo") || url.searchParams.get("code");
+    return code ? code.trim().toUpperCase() : null;
+  } catch {
+    return null;
+  }
+}
 
 function StatusMessage({ state }: { state: AuthActionResult | null }) {
   if (!state?.error && !state?.success) return null;
@@ -64,13 +81,21 @@ function PasswordInput({
   name,
   placeholder = "••••••••",
   autoComplete = "current-password",
+  onCapsChange,
 }: {
   id: string;
   name: string;
   placeholder?: string;
   autoComplete?: string;
+  onCapsChange?: (active: boolean) => void;
 }) {
   const [visible, setVisible] = React.useState(false);
+
+  function checkCaps(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (onCapsChange) {
+      onCapsChange(event.getModifierState("CapsLock"));
+    }
+  }
 
   return (
     <div className="relative">
@@ -80,6 +105,8 @@ function PasswordInput({
         type={visible ? "text" : "password"}
         placeholder={placeholder}
         autoComplete={autoComplete}
+        onKeyDown={checkCaps}
+        onKeyUp={checkCaps}
         required
         minLength={6}
         className="pr-11"
@@ -103,17 +130,52 @@ export function LoginForm({
   nextPath?: string;
   initialError?: string;
 }) {
+  const [mode, setMode] = React.useState<"password" | "magic">("password");
+  const [email, setEmail] = React.useState("");
+  const [rememberEmail, setRememberEmail] = React.useState(true);
+  const [capsLockOn, setCapsLockOn] = React.useState(false);
   const [state, setState] = React.useState<AuthActionResult | null>(
     initialError ? { error: initialError } : null
   );
   const [isPending, startTransition] = React.useTransition();
 
+  const pendingActivationCode = React.useMemo(
+    () => extractActivationCodeFromNext(nextPath),
+    [nextPath]
+  );
+
+  React.useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(REMEMBERED_EMAIL_KEY);
+      if (saved) setEmail(saved);
+    } catch {
+      // ignora
+    }
+  }, []);
+
+  function persistRememberedEmail(currentEmail: string) {
+    try {
+      if (rememberEmail && currentEmail.trim()) {
+        window.localStorage.setItem(REMEMBERED_EMAIL_KEY, currentEmail.trim());
+      } else {
+        window.localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+      }
+    } catch {
+      // ignora
+    }
+  }
+
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
+    persistRememberedEmail(String(formData.get("email") || ""));
     setState(null);
+
     startTransition(async () => {
-      const result = await signInAction(formData);
+      const result =
+        mode === "magic"
+          ? await signInWithMagicLinkAction(formData)
+          : await signInAction(formData);
       if (result) setState(result);
     });
   }
@@ -121,13 +183,46 @@ export function LoginForm({
   return (
     <MotionFade>
       <Card featured className="p-1">
-        <CardHeader className="space-y-2 pb-5">
-          <CardTitle className="text-2xl sm:text-[30px] font-bold tracking-[-0.055em]">
+        <CardHeader className="space-y-2 pb-4">
+          {pendingActivationCode && (
+            <div className="mb-1 flex items-start gap-2.5 rounded-xl border border-primary/35 bg-primary/12 p-3 text-xs text-foreground">
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <p className="leading-relaxed">
+                Entre ou crie sua conta para ativar o código{" "}
+                <strong className="font-mono text-accent-foreground">
+                  {pendingActivationCode}
+                </strong>{" "}
+                automaticamente.
+              </p>
+            </div>
+          )}
+
+          <CardTitle className="text-2xl font-bold tracking-[-0.055em] sm:text-[30px]">
             Acessar conta
           </CardTitle>
           <CardDescription>
-            Entre com seu e-mail e senha para abrir suas trilhas liberadas.
+            Entre com sua senha ou receba um link rápido no seu e-mail.
           </CardDescription>
+
+          <Tabs
+            value={mode}
+            onValueChange={(v) => {
+              setMode(v as "password" | "magic");
+              setState(null);
+            }}
+            className="pt-2"
+          >
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="password" className="gap-1.5 text-xs sm:text-sm">
+                <KeyRound className="h-3.5 w-3.5" />
+                E-mail e senha
+              </TabsTrigger>
+              <TabsTrigger value="magic" className="gap-1.5 text-xs sm:text-sm">
+                <Mail className="h-3.5 w-3.5" />
+                Entrar sem senha
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
         </CardHeader>
 
         <form onSubmit={handleSubmit}>
@@ -143,27 +238,53 @@ export function LoginForm({
                 type="email"
                 inputMode="email"
                 autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 placeholder="voce@empresa.com.br"
                 required
               />
             </div>
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="password">Senha</Label>
-                <Link
-                  href="/recuperar-senha"
-                  className="text-xs font-medium text-accent-foreground hover:underline"
-                >
-                  Esqueceu a senha?
-                </Link>
+            {mode === "password" ? (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="password">Senha</Label>
+                  <Link
+                    href="/recuperar-senha"
+                    className="text-xs font-medium text-accent-foreground hover:underline"
+                  >
+                    Esqueceu a senha?
+                  </Link>
+                </div>
+                <PasswordInput
+                  id="password"
+                  name="password"
+                  autoComplete="current-password"
+                  onCapsChange={setCapsLockOn}
+                />
+                {capsLockOn && (
+                  <p className="flex items-center gap-1.5 text-xs text-warning">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    Caps Lock ativado — atenção às maiúsculas.
+                  </p>
+                )}
               </div>
-              <PasswordInput
-                id="password"
-                name="password"
-                autoComplete="current-password"
+            ) : (
+              <p className="rounded-xl border border-border bg-secondary/40 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
+                Ideal para acessar pelo celular: enviaremos um link único para o
+                seu e-mail cadastrado. Basta tocar no link para entrar direto.
+              </p>
+            )}
+
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={rememberEmail}
+                onChange={(e) => setRememberEmail(e.target.checked)}
+                className="h-4 w-4 rounded accent-primary"
               />
-            </div>
+              <span>Lembrar meu e-mail neste dispositivo</span>
+            </label>
           </CardContent>
 
           <CardFooter className="flex flex-col gap-4 pt-3">
@@ -176,7 +297,12 @@ export function LoginForm({
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Entrando...
+                  {mode === "magic" ? "Enviando link..." : "Entrando..."}
+                </>
+              ) : mode === "magic" ? (
+                <>
+                  <Mail className="h-4 w-4" />
+                  Enviar link de acesso
                 </>
               ) : (
                 <>
@@ -208,7 +334,13 @@ export function LoginForm({
 
 export function SignUpForm({ nextPath = "/dashboard" }: { nextPath?: string }) {
   const [state, setState] = React.useState<AuthActionResult | null>(null);
+  const [capsLockOn, setCapsLockOn] = React.useState(false);
   const [isPending, startTransition] = React.useTransition();
+
+  const pendingActivationCode = React.useMemo(
+    () => extractActivationCodeFromNext(nextPath),
+    [nextPath]
+  );
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -224,7 +356,20 @@ export function SignUpForm({ nextPath = "/dashboard" }: { nextPath?: string }) {
     <MotionFade>
       <Card featured className="p-1">
         <CardHeader className="space-y-2 pb-5">
-          <CardTitle className="text-2xl sm:text-[30px] font-bold tracking-[-0.055em]">
+          {pendingActivationCode && (
+            <div className="mb-1 flex items-start gap-2.5 rounded-xl border border-primary/35 bg-primary/12 p-3 text-xs text-foreground">
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <p>
+                Seu código{" "}
+                <strong className="font-mono text-accent-foreground">
+                  {pendingActivationCode}
+                </strong>{" "}
+                será ativado logo após criar sua conta.
+              </p>
+            </div>
+          )}
+
+          <CardTitle className="text-2xl font-bold tracking-[-0.055em] sm:text-[30px]">
             Criar sua conta
           </CardTitle>
           <CardDescription>
@@ -270,7 +415,14 @@ export function SignUpForm({ nextPath = "/dashboard" }: { nextPath?: string }) {
                 name="password"
                 placeholder="Mínimo de 6 caracteres"
                 autoComplete="new-password"
+                onCapsChange={setCapsLockOn}
               />
+              {capsLockOn && (
+                <p className="flex items-center gap-1.5 text-xs text-warning">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                  Caps Lock ativado.
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -307,7 +459,11 @@ export function SignUpForm({ nextPath = "/dashboard" }: { nextPath?: string }) {
             <p className="text-center text-sm text-muted-foreground">
               Já possui cadastro?{" "}
               <Link
-                href="/login"
+                href={
+                  nextPath && nextPath !== "/dashboard"
+                    ? `/login?next=${encodeURIComponent(nextPath)}`
+                    : "/login"
+                }
                 className="font-semibold text-accent-foreground hover:underline"
               >
                 Fazer login
@@ -338,7 +494,7 @@ export function RecoverPasswordForm() {
     <MotionFade>
       <Card featured className="p-1">
         <CardHeader className="space-y-2 pb-5">
-          <CardTitle className="text-2xl sm:text-[30px] font-bold tracking-[-0.055em]">
+          <CardTitle className="text-2xl font-bold tracking-[-0.055em] sm:text-[30px]">
             Recuperar senha
           </CardTitle>
           <CardDescription>
@@ -419,7 +575,7 @@ export function UpdatePasswordForm() {
     <MotionFade>
       <Card featured className="p-1">
         <CardHeader className="space-y-2 pb-5">
-          <CardTitle className="text-2xl sm:text-[30px] font-bold tracking-[-0.055em]">
+          <CardTitle className="text-2xl font-bold tracking-[-0.055em] sm:text-[30px]">
             Definir nova senha
           </CardTitle>
           <CardDescription>

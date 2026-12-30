@@ -1,4 +1,11 @@
-import { Layers, ShieldCheck, Smartphone, Terminal } from "lucide-react";
+import Link from "next/link";
+import {
+  Layers,
+  MessageCircle,
+  ShieldCheck,
+  Smartphone,
+  Terminal,
+} from "lucide-react";
 import { siteTheme } from "@/config/theme";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
@@ -7,22 +14,43 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 export const dynamic = "force-dynamic";
 
+const SUPPORTED_KITS = [
+  "Vending Machine",
+  "Micromarket",
+  "Lavanderias",
+  "App Payblu",
+  "Payblu EV",
+  "Vendpix",
+];
+
 export default function AuthLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   const configured = isSupabaseConfigured();
+  const rawPhone = process.env.NEXT_PUBLIC_WHATSAPP_SUPPORT_NUMBER || "";
+  const cleanPhone = rawPhone.replace(/\D/g, "");
+  const helpMsg = encodeURIComponent(
+    "Olá! Preciso de ajuda para acessar minha conta na Vendpago Academy."
+  );
+  const whatsappUrl = cleanPhone
+    ? `https://wa.me/${cleanPhone}?text=${helpMsg}`
+    : `https://wa.me/?text=${helpMsg}`;
 
   return (
     <div className="relative flex min-h-dvh flex-col justify-between">
       <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-[68px] w-full max-w-6xl items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex h-[68px] w-full max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
           <BrandLogo href="/login" />
           <div className="flex items-center gap-2">
-            <span className="hidden rounded-lg border border-border bg-secondary/50 px-3 py-1 text-xs font-medium text-muted-foreground sm:inline-flex">
-              {siteTheme.brand.badge}
-            </span>
+            <Link
+              href="/validar-certificado"
+              className="hidden items-center gap-1.5 rounded-lg border border-border bg-secondary/50 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground sm:inline-flex"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+              Validar certificado
+            </Link>
             <ThemeToggle />
           </div>
         </div>
@@ -31,9 +59,9 @@ export default function AuthLayout({
       <main
         id="conteudo-principal"
         tabIndex={-1}
-        className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-10 px-4 py-8 focus:outline-none sm:px-6 lg:grid-cols-[1.08fr_0.92fr] lg:gap-14 lg:py-12"
+        className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-8 px-4 py-8 focus:outline-none sm:px-6 lg:grid-cols-[1.08fr_0.92fr] lg:gap-14 lg:py-12"
       >
-        {/* Coluna editorial (estilo recorrente.cv) no desktop, compacta no topo mobile */}
+        {/* Coluna editorial (desktop) + topo compacto (mobile) */}
         <section className="flex flex-col items-center text-center lg:items-start lg:text-left">
           <span className="tag-cosmic">
             <Terminal className="h-3.5 w-3.5" />
@@ -52,42 +80,79 @@ export default function AuthLayout({
             {siteTheme.brand.tagline}
           </p>
 
-          {/* Emblema luminoso com reflexo no piso (inspirado no palco 3D do recorrente.cv) */}
-          <div className="relative mt-8 hidden w-full max-w-md items-center gap-4 rounded-2xl border border-border bg-card/55 p-4 backdrop-blur-md lg:grid lg:grid-cols-3">
+          {/* Kits atendidos na plataforma */}
+          <div className="mt-6 hidden max-w-md flex-wrap gap-2 lg:flex">
+            {SUPPORTED_KITS.map((kit) => (
+              <span
+                key={kit}
+                className="rounded-full border border-primary/25 bg-primary/8 px-3 py-1 text-xs font-medium text-accent-foreground"
+              >
+                {kit}
+              </span>
+            ))}
+          </div>
+
+          {/* 3 pilares de valor */}
+          <div className="relative mt-8 hidden w-full max-w-md items-start gap-4 rounded-2xl border border-border bg-card/55 p-4 backdrop-blur-md lg:grid lg:grid-cols-3">
             <div className="flex flex-col gap-1.5 pr-2">
               <Layers className="h-5 w-5 text-accent-foreground" />
               <span className="text-xs font-semibold text-foreground">
                 Kits Cumulativos
               </span>
               <span className="text-[11px] leading-snug text-muted-foreground">
-                Some trilhas conforme seus kits ativos.
+                Some novas trilhas ativando seu código em segundos.
               </span>
             </div>
             <div className="flex flex-col gap-1.5 border-l border-border pl-4 pr-2">
               <Smartphone className="h-5 w-5 text-accent-foreground" />
               <span className="text-xs font-semibold text-foreground">
-                Mobile & Desktop
+                Feito para Campo
               </span>
               <span className="text-[11px] leading-snug text-muted-foreground">
-                Abra direto do WhatsApp e continue de onde parou.
+                Assista pelo celular, busque dúvidas e baixe diagramas.
               </span>
             </div>
             <div className="flex flex-col gap-1.5 border-l border-border pl-4">
-              <ShieldCheck className="h-5 w-5 text-accent-foreground" />
+              <MessageCircle className="h-5 w-5 text-success" />
               <span className="text-xs font-semibold text-foreground">
-                Acesso Exclusivo
+                Suporte Direto
               </span>
               <span className="text-[11px] leading-snug text-muted-foreground">
-                Conteúdo oficial vinculado diretamente à sua conta.
+                Botão de WhatsApp em cada aula com contexto pronto.
               </span>
             </div>
           </div>
         </section>
 
-        {/* Cartão de autenticação com anéis orbitais (estilo .account do recorrente.cv) */}
+        {/* Cartão de acesso + links úteis abaixo */}
         <section className="mx-auto w-full max-w-[445px] space-y-4">
           {!configured && <SetupWarningBanner />}
           {children}
+
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
+            >
+              <MessageCircle className="h-3.5 w-3.5 text-success" />
+              Preciso de ajuda para entrar
+            </a>
+            <span aria-hidden="true">•</span>
+            <Link
+              href="/validar-certificado"
+              className="transition-colors hover:text-foreground sm:hidden"
+            >
+              Validar certificado
+            </Link>
+            <Link
+              href="/privacidade"
+              className="transition-colors hover:text-foreground"
+            >
+              Privacidade (LGPD)
+            </Link>
+          </div>
         </section>
       </main>
 
