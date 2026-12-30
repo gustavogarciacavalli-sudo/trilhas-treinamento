@@ -40,17 +40,44 @@ const supabase = createClient(supabaseUrl, serviceRoleKey, {
 const DEFAULT_PASSWORD = process.env.SEED_DEFAULT_PASSWORD || "Treino@2026!";
 
 const IDS = {
+  // Kit 1 — Vending Machine
   kit1: "22222222-2222-4222-8222-222222222201",
-  kit2: "22222222-2222-4222-8222-222222222202",
   trail1: "33333333-3333-4333-8333-333333333301",
-  trail2: "33333333-3333-4333-8333-333333333302",
   mod1_1: "44444444-4444-4444-8444-444444444101",
   mod1_2: "44444444-4444-4444-8444-444444444102",
   mod1_3: "44444444-4444-4444-8444-444444444103",
   mod1_4: "44444444-4444-4444-8444-444444444104",
   mod1_5: "44444444-4444-4444-8444-444444444105",
+
+  // Kit 2 — Micromarket
+  kit2: "22222222-2222-4222-8222-222222222202",
+  trail2: "33333333-3333-4333-8333-333333333302",
   mod2_1: "44444444-4444-4444-8444-444444444201",
   mod2_2: "44444444-4444-4444-8444-444444444202",
+
+  // Kit 3 — Lavanderias
+  kit3: "22222222-2222-4222-8222-222222222203",
+  trail3: "33333333-3333-4333-8333-333333333303",
+  mod3_1: "44444444-4444-4444-8444-444444444301",
+  mod3_2: "44444444-4444-4444-8444-444444444302",
+
+  // Kit 4 — App Payblu
+  kit4: "22222222-2222-4222-8222-222222222204",
+  trail4: "33333333-3333-4333-8333-333333333304",
+  mod4_1: "44444444-4444-4444-8444-444444444401",
+  mod4_2: "44444444-4444-4444-8444-444444444402",
+
+  // Kit 5 — Payblu EV
+  kit5: "22222222-2222-4222-8222-222222222205",
+  trail5: "33333333-3333-4333-8333-333333333305",
+  mod5_1: "44444444-4444-4444-8444-444444444501",
+  mod5_2: "44444444-4444-4444-8444-444444444502",
+
+  // Kit 6 — Vendpix
+  kit6: "22222222-2222-4222-8222-222222222206",
+  trail6: "33333333-3333-4333-8333-333333333306",
+  mod6_1: "44444444-4444-4444-8444-444444444601",
+  mod6_2: "44444444-4444-4444-8444-444444444602",
 };
 
 async function ensureUser({ email, fullName, role }) {
@@ -130,7 +157,7 @@ async function main() {
     role: "admin",
   });
 
-  // Kits
+  // Kits (6 kits oficiais da Vendpago Academy)
   const { error: kitsError } = await supabase.from("kits").upsert([
     {
       id: IDS.kit1,
@@ -143,11 +170,47 @@ async function main() {
     },
     {
       id: IDS.kit2,
-      slug: "kit-2-avancado",
-      name: "Kit 2 — Operação e Diagnóstico Avançado",
+      slug: "kit-micromarket",
+      name: "Kit para Micromarket",
       description:
-        "Libera a trilha avançada de calibração fina, telemetria, manutenção preventiva e solução de falhas.",
-      badge_label: "Kit 2",
+        "Treinamento completo para montagem, configuração de pagamentos, gestão de estoque e operação do seu Micromarket.",
+      badge_label: "Micromarket",
+      is_active: true,
+    },
+    {
+      id: IDS.kit3,
+      slug: "kit-lavanderias",
+      name: "Kit Lavanderias",
+      description:
+        "Capacitação prática para instalação em lavanderias autônomas, configuração de ciclos, preços e acompanhamento remoto.",
+      badge_label: "Lavanderias",
+      is_active: true,
+    },
+    {
+      id: IDS.kit4,
+      slug: "kit-app-payblu",
+      name: "Kit App Payblu",
+      description:
+        "Aprenda a configurar, personalizar e gerenciar toda a experiência de pagamento e autoatendimento pelo App Payblu.",
+      badge_label: "App Payblu",
+      is_active: true,
+    },
+    {
+      id: IDS.kit5,
+      slug: "kit-payblu-ev",
+      name: "Kit Payblu EV",
+      description:
+        "Guia completo de instalação, parametrização e operação de carregadores de veículos elétricos com Payblu EV.",
+      badge_label: "Payblu EV",
+      is_active: true,
+    },
+    {
+      id: IDS.kit6,
+      slug: "kit-vendpix",
+      name: "Kit Vendpix",
+      description:
+        "Instalação, geração de QR Code, integração Pix instantânea e acompanhamento de vendas com o Vendpix.",
+      badge_label: "Vendpix",
       is_active: true,
     },
   ]);
@@ -166,11 +229,47 @@ async function main() {
     },
     {
       id: IDS.trail2,
-      slug: "operacao-avancada-e-manutencao",
-      title: "Trilha 2: Operação Avançada e Manutenção Preventiva",
+      slug: "kit-para-micromarket",
+      title: "Kit para Micromarket",
       description:
-        "Domine diagnósticos em tempo real, ajustes de performance sob carga, protocolos de segurança e substituição rápida de módulos.",
+        "Aprenda a instalar, configurar o autoatendimento, controlar estoque e acompanhar vendas do seu Micromarket.",
       order_index: 2,
+      is_published: true,
+    },
+    {
+      id: IDS.trail3,
+      slug: "kit-lavanderias",
+      title: "Kit Lavanderias",
+      description:
+        "Do unboxing à operação: ligação em lavadoras e secadoras, tabela de ciclos, pagamentos e gestão diária.",
+      order_index: 3,
+      is_published: true,
+    },
+    {
+      id: IDS.trail4,
+      slug: "kit-app-payblu",
+      title: "Kit App Payblu",
+      description:
+        "Configure seu aplicativo, cadastre equipamentos, acompanhe transações e ofereça uma experiência simples ao cliente final.",
+      order_index: 4,
+      is_published: true,
+    },
+    {
+      id: IDS.trail5,
+      slug: "kit-payblu-ev",
+      title: "Kit Payblu EV",
+      description:
+        "Instalação elétrica e comunicação, tarifas por kWh/tempo e monitoramento de recargas para veículos elétricos.",
+      order_index: 5,
+      is_published: true,
+    },
+    {
+      id: IDS.trail6,
+      slug: "kit-vendpix",
+      title: "Kit Vendpix",
+      description:
+        "Configuração rápida do módulo Vendpix, vinculação da conta Pix, testes de pagamento e conferência de recebimentos.",
+      order_index: 6,
       is_published: true,
     },
   ]);
@@ -180,11 +279,16 @@ async function main() {
   const { error: ktError } = await supabase.from("kit_trails").upsert([
     { kit_id: IDS.kit1, trail_id: IDS.trail1 },
     { kit_id: IDS.kit2, trail_id: IDS.trail2 },
+    { kit_id: IDS.kit3, trail_id: IDS.trail3 },
+    { kit_id: IDS.kit4, trail_id: IDS.trail4 },
+    { kit_id: IDS.kit5, trail_id: IDS.trail5 },
+    { kit_id: IDS.kit6, trail_id: IDS.trail6 },
   ]);
   if (ktError) throw ktError;
 
   // Cursos (tabela modules)
   const { error: modError } = await supabase.from("modules").upsert([
+    // Kit 1 — Vending Machine (5 cursos exatos)
     {
       id: IDS.mod1_1,
       trail_id: IDS.trail1,
@@ -220,18 +324,84 @@ async function main() {
       description: "Parâmetros finos, diagnóstico de falhas e boas práticas de operação.",
       order_index: 5,
     },
+
+    // Kit 2 — Micromarket
     {
       id: IDS.mod2_1,
       trail_id: IDS.trail2,
-      title: "Módulo 1 — Calibração e Telemetria Avançada",
-      description: "Leitura de sensores, logs e otimização de parâmetros.",
+      title: "Introdução e Montagem do Micromarket",
+      description: "Estruturação do ponto, equipamentos e checklist inicial.",
       order_index: 1,
     },
     {
       id: IDS.mod2_2,
       trail_id: IDS.trail2,
-      title: "Módulo 2 — Manutenção Preventiva e Diagnóstico",
-      description: "Rotinas periódicas e resolução rápida de anomalias.",
+      title: "Pagamentos, Estoque e Operação",
+      description: "Configuração do checkout, cadastro de produtos e gestão no ERP.",
+      order_index: 2,
+    },
+
+    // Kit 3 — Lavanderias
+    {
+      id: IDS.mod3_1,
+      trail_id: IDS.trail3,
+      title: "Instalação em Lavadoras e Secadoras",
+      description: "Preparação elétrica, conexão de pulso e verificação dos cabos.",
+      order_index: 1,
+    },
+    {
+      id: IDS.mod3_2,
+      trail_id: IDS.trail3,
+      title: "Ciclos, Preços e Operação Remota",
+      description: "Parametrização de valores, testes de acionamento e monitoramento.",
+      order_index: 2,
+    },
+
+    // Kit 4 — App Payblu
+    {
+      id: IDS.mod4_1,
+      trail_id: IDS.trail4,
+      title: "Primeiros Passos no App Payblu",
+      description: "Configuração da conta, permissões e vinculação dos equipamentos.",
+      order_index: 1,
+    },
+    {
+      id: IDS.mod4_2,
+      trail_id: IDS.trail4,
+      title: "Gestão de Vendas e Recursos Avançados",
+      description: "Acompanhamento diário, notificações e otimização do atendimento.",
+      order_index: 2,
+    },
+
+    // Kit 5 — Payblu EV
+    {
+      id: IDS.mod5_1,
+      trail_id: IDS.trail5,
+      title: "Instalação e Segurança Payblu EV",
+      description: "Requisitos elétricos, fixação e comunicação com o carregador.",
+      order_index: 1,
+    },
+    {
+      id: IDS.mod5_2,
+      trail_id: IDS.trail5,
+      title: "Tarifação e Gestão de Recargas",
+      description: "Regras de cobrança, liberação de sessão e relatórios de consumo.",
+      order_index: 2,
+    },
+
+    // Kit 6 — Vendpix
+    {
+      id: IDS.mod6_1,
+      trail_id: IDS.trail6,
+      title: "Instalação e Ativação do Vendpix",
+      description: "Conferência do módulo, ligação elétrica e cadastro da chave Pix.",
+      order_index: 1,
+    },
+    {
+      id: IDS.mod6_2,
+      trail_id: IDS.trail6,
+      title: "Testes de QR Code e Conciliação",
+      description: "Validação de recebimentos instantâneos e acompanhamento de vendas.",
       order_index: 2,
     },
   ]);
@@ -239,6 +409,7 @@ async function main() {
 
   // Aulas (substitua os youtube_id pelos seus vídeos não listados no painel Admin -> Trilhas)
   const { error: lessonsError } = await supabase.from("lessons").upsert([
+    // Kit 1 — Vending Machine
     {
       id: "55555555-5555-4555-8555-555555555101",
       module_id: IDS.mod1_1,
@@ -349,37 +520,135 @@ async function main() {
       duration_seconds: 465,
       is_published: true,
     },
+
+    // Kit 2 — Micromarket (mantém IDs 201..203 para compatibilidade com tests/rls-access.test.ts)
     {
       id: "55555555-5555-4555-8555-555555555201",
       module_id: IDS.mod2_1,
-      title: "Calibração multiponto e leitura de telemetria em carga",
+      title: "Visão geral e itens do Kit para Micromarket",
       description:
-        "Como ajustar curvas de operação e validar estabilidade térmica com os recursos exclusivos do Kit 2.",
+        "Conhecendo os equipamentos do totem de autoatendimento e preparação do ambiente.",
       youtube_id: "W6NZfCO5SIk",
       order_index: 1,
-      duration_seconds: 690,
+      duration_seconds: 480,
       is_published: true,
     },
     {
       id: "55555555-5555-4555-8555-555555555202",
       module_id: IDS.mod2_1,
-      title: "Configuração de alertas preventivos e perfis personalizados",
+      title: "Instalação do leitor, rede e terminal de pagamento",
       description:
-        "Parametrização fina de limites operacionais para diferentes cenários de campo.",
+        "Passo a passo para deixar seu ponto de venda pronto e conectado.",
       youtube_id: "Mus_vwhTCq0",
       order_index: 2,
-      duration_seconds: 610,
+      duration_seconds: 540,
       is_published: true,
     },
     {
       id: "55555555-5555-4555-8555-555555555203",
       module_id: IDS.mod2_2,
-      title: "Diagnóstico rápido de falhas e plano de manutenção de 90 dias",
+      title: "Cadastro de produtos, estoque e acompanhamento no ERP",
       description:
-        "Árvore de decisão para isolar falhas em minutos e checklist preventivo trimestral.",
+        "Como organizar SKUs, preços e reposição do seu Micromarket.",
       youtube_id: "PkZNo7MFNFg",
       order_index: 1,
-      duration_seconds: 840,
+      duration_seconds: 600,
+      is_published: true,
+    },
+
+    // Kit 3 — Lavanderias
+    {
+      id: "55555555-5555-4555-8555-555555555301",
+      module_id: IDS.mod3_1,
+      title: "Preparação elétrica e conexão nas máquinas",
+      description:
+        "Boas práticas de segurança e ligação dos cabos nas lavadoras e secadoras.",
+      youtube_id: "M7lc1UVf-VE",
+      order_index: 1,
+      duration_seconds: 450,
+      is_published: true,
+    },
+    {
+      id: "55555555-5555-4555-8555-555555555302",
+      module_id: IDS.mod3_2,
+      title: "Configuração de ciclos, valores e teste de liberação",
+      description:
+        "Como definir preços por ciclo e validar o disparo completo.",
+      youtube_id: "Tn6-PIqc4UM",
+      order_index: 1,
+      duration_seconds: 420,
+      is_published: true,
+    },
+
+    // Kit 4 — App Payblu
+    {
+      id: "55555555-5555-4555-8555-555555555401",
+      module_id: IDS.mod4_1,
+      title: "Acesso inicial e vinculação de equipamentos no App",
+      description:
+        "Configuração da conta e como cadastrar seus dispositivos Payblu no aplicativo.",
+      youtube_id: "SqcY0GlETPk",
+      order_index: 1,
+      duration_seconds: 390,
+      is_published: true,
+    },
+    {
+      id: "55555555-5555-4555-8555-555555555402",
+      module_id: IDS.mod4_2,
+      title: "Relatórios, alertas e suporte direto pelo App Payblu",
+      description:
+        "Acompanhe transações em tempo real e configure notificações importantes.",
+      youtube_id: "M7lc1UVf-VE",
+      order_index: 1,
+      duration_seconds: 360,
+      is_published: true,
+    },
+
+    // Kit 5 — Payblu EV
+    {
+      id: "55555555-5555-4555-8555-555555555501",
+      module_id: IDS.mod5_1,
+      title: "Introdução e instalação do módulo Payblu EV",
+      description:
+        "Cuidados elétricos, fixação e conexão de comunicação com o carregador VE.",
+      youtube_id: "Tn6-PIqc4UM",
+      order_index: 1,
+      duration_seconds: 510,
+      is_published: true,
+    },
+    {
+      id: "55555555-5555-4555-8555-555555555502",
+      module_id: IDS.mod5_2,
+      title: "Configuração de tarifas e monitoramento de recargas",
+      description:
+        "Defina cobrança por tempo ou kWh e acompanhe sessões ativas.",
+      youtube_id: "SqcY0GlETPk",
+      order_index: 1,
+      duration_seconds: 480,
+      is_published: true,
+    },
+
+    // Kit 6 — Vendpix
+    {
+      id: "55555555-5555-4555-8555-555555555601",
+      module_id: IDS.mod6_1,
+      title: "Instalação física e ativação da chave Pix no Vendpix",
+      description:
+        "Como ligar o módulo e vincular sua conta recebedora com segurança.",
+      youtube_id: "M7lc1UVf-VE",
+      order_index: 1,
+      duration_seconds: 360,
+      is_published: true,
+    },
+    {
+      id: "55555555-5555-4555-8555-555555555602",
+      module_id: IDS.mod6_2,
+      title: "Teste de QR Code instantâneo e conferência de vendas",
+      description:
+        "Realize uma venda via Pix e confira a confirmação imediata no painel.",
+      youtube_id: "Tn6-PIqc4UM",
+      order_index: 1,
+      duration_seconds: 330,
       is_published: true,
     },
   ]);
@@ -399,13 +668,17 @@ async function main() {
   ]);
   if (ukError) throw ukError;
 
-  // Códigos de ativação de demonstração
+  // Códigos de ativação de demonstração (1 por kit)
   const { error: codesError } = await supabase.from("activation_codes").upsert(
     [
+      { code: "VEND-DEMO-2026", kit_id: IDS.kit1, is_active: true, created_by: adminId },
+      { code: "MICRO-DEMO-2026", kit_id: IDS.kit2, is_active: true, created_by: adminId },
+      { code: "LAVAN-DEMO-2026", kit_id: IDS.kit3, is_active: true, created_by: adminId },
+      { code: "APPPB-DEMO-2026", kit_id: IDS.kit4, is_active: true, created_by: adminId },
+      { code: "PBEV-DEMO-2026", kit_id: IDS.kit5, is_active: true, created_by: adminId },
+      { code: "VPIX-DEMO-2026", kit_id: IDS.kit6, is_active: true, created_by: adminId },
       { code: "KIT1-DEMO-2026", kit_id: IDS.kit1, is_active: true, created_by: adminId },
-      { code: "KIT1-EXTRA-001", kit_id: IDS.kit1, is_active: true, created_by: adminId },
       { code: "KIT2-DEMO-2026", kit_id: IDS.kit2, is_active: true, created_by: adminId },
-      { code: "KIT2-EXTRA-001", kit_id: IDS.kit2, is_active: true, created_by: adminId },
     ],
     { onConflict: "code", ignoreDuplicates: true }
   );
