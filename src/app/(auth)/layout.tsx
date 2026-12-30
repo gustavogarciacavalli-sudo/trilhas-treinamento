@@ -28,7 +28,11 @@ export default function AuthLayout({
         </div>
       </header>
 
-      <main className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-10 px-4 py-8 sm:px-6 lg:grid-cols-[1.08fr_0.92fr] lg:gap-14 lg:py-12">
+      <main
+        id="conteudo-principal"
+        tabIndex={-1}
+        className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-10 px-4 py-8 focus:outline-none sm:px-6 lg:grid-cols-[1.08fr_0.92fr] lg:gap-14 lg:py-12"
+      >
         {/* Coluna editorial (estilo recorrente.cv) no desktop, compacta no topo mobile */}
         <section className="flex flex-col items-center text-center lg:items-start lg:text-left">
           <span className="tag-cosmic">

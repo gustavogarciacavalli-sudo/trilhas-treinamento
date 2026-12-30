@@ -4,6 +4,8 @@ import "./globals.css";
 import { buildThemeCss, siteTheme } from "@/config/theme";
 import { ThemeProvider } from "@/components/shared/theme-provider";
 import { CosmicBackdrop } from "@/components/shared/cosmic-backdrop";
+import { AccessibilityProvider } from "@/components/shared/accessibility-provider";
+import { AccessibilityMenu } from "@/components/shared/accessibility-menu";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -53,8 +55,14 @@ export default function RootLayout({
         className={`${inter.variable} ${geistMono.variable} relative min-h-dvh bg-background font-sans text-foreground antialiased`}
       >
         <ThemeProvider>
-          <CosmicBackdrop />
-          {children}
+          <AccessibilityProvider>
+            <a href="#conteudo-principal" className="skip-to-content">
+              Pular para o conteúdo principal
+            </a>
+            <CosmicBackdrop />
+            {children}
+            <AccessibilityMenu />
+          </AccessibilityProvider>
         </ThemeProvider>
       </body>
     </html>

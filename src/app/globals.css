@@ -191,3 +191,89 @@
     transform: none;
   }
 }
+
+/* ==========================================================================
+   RECURSOS DE ACESSIBILIDADE (WCAG AA) — Vendpago Academy
+   ========================================================================== */
+
+/* 1. Escala de fonte global */
+html.a11y-font-lg {
+  font-size: 115%;
+}
+html.a11y-font-xl {
+  font-size: 130%;
+}
+
+/* 2. Modo alto contraste (claro e escuro) */
+html.a11y-high-contrast.dark {
+  --background: #000000;
+  --card: #080c14;
+  --foreground: #ffffff;
+  --muted-foreground: #d9ebff;
+  --border: rgba(125, 216, 250, 0.55);
+  --border-highlight: #53c8f5;
+  --primary: #38bdf8;
+  --accent-foreground: #7dd8fa;
+}
+html.a11y-high-contrast:not(.dark) {
+  --background: #ffffff;
+  --card: #ffffff;
+  --foreground: #000000;
+  --muted-foreground: #1e293b;
+  --border: #0c1e33;
+  --border-highlight: #0c1e33;
+  --primary: #0b4a7a;
+  --accent-foreground: #0b4a7a;
+}
+
+/* 3. Reduzir animações e efeitos de movimento */
+html.a11y-reduce-motion *,
+html.a11y-reduce-motion *::before,
+html.a11y-reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+html.a11y-reduce-motion .cosmic-backdrop-canvas {
+  display: none !important;
+}
+
+/* 4. Leitura facilitada / espaçamento ampliado (dislexia) */
+html.a11y-dyslexia body {
+  letter-spacing: 0.045em !important;
+  word-spacing: 0.12em !important;
+  line-height: 1.75 !important;
+}
+html.a11y-dyslexia h1,
+html.a11y-dyslexia h2,
+html.a11y-dyslexia h3,
+html.a11y-dyslexia h4 {
+  letter-spacing: 0.02em !important;
+}
+
+/* 5. Realce forte de foco por teclado */
+html.a11y-enhanced-focus *:focus-visible {
+  outline: 3px solid #facc15 !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.75) !important;
+}
+
+/* Skip Link ("Pular para o conteúdo principal") */
+.skip-to-content {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 100;
+  border-radius: 0.75rem;
+  background: var(--primary);
+  color: #ffffff;
+  padding: 0.65rem 1.1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  transition: top 0.15s ease;
+}
+.skip-to-content:focus {
+  top: 1rem;
+}

@@ -117,7 +117,7 @@ export function CosmicBackdrop() {
       />
       <canvas
         ref={canvasRef}
-        className="h-full w-full opacity-90 [mask-image:linear-gradient(180deg,#000_0%,#000_48%,rgba(0,0,0,0.35)_80%,transparent_100%)]"
+        className="cosmic-backdrop-canvas h-full w-full opacity-90 [mask-image:linear-gradient(180deg,#000_0%,#000_48%,rgba(0,0,0,0.35)_80%,transparent_100%)]"
       />
     </div>
   );
