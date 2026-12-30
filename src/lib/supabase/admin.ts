@@ -1,4 +1,5 @@
 import "server-only";
+import "./node-ws-polyfill";
 import { createClient as createSupabaseAdminClient } from "@supabase/supabase-js";
 
 /**

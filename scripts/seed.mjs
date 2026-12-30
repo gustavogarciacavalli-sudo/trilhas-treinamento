@@ -2,8 +2,13 @@
  * Script idempotente de seed via Supabase Admin SDK (ideal para projetos Supabase Cloud).
  * Uso: npm run db:seed (requer NEXT_PUBLIC_SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY em .env.local)
  */
+import WebSocket from "ws";
 import { createClient } from "@supabase/supabase-js";
 import dotenv from "dotenv";
+
+if (typeof globalThis.WebSocket === "undefined") {
+  globalThis.WebSocket = WebSocket;
+}
 
 dotenv.config({ path: ".env.local" });
 dotenv.config();
@@ -11,9 +16,19 @@ dotenv.config();
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-if (!supabaseUrl || !serviceRoleKey) {
+if (
+  !supabaseUrl ||
+  !serviceRoleKey ||
+  supabaseUrl.includes("seu-projeto.supabase.co") ||
+  serviceRoleKey === "sua-chave-service-role-secreta"
+) {
   console.error(
-    "Erro: configure NEXT_PUBLIC_SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY em .env.local antes de rodar npm run db:seed."
+    "\n⚠️  As credenciais reais do Supabase ainda não foram preenchidas em .env.local!\n" +
+      "Abra o arquivo .env.local e substitua pelos valores do seu projeto no Supabase (Project Settings > API):\n" +
+      "  1. NEXT_PUBLIC_SUPABASE_URL=https://<seu-project-ref>.supabase.co\n" +
+      "  2. NEXT_PUBLIC_SUPABASE_ANON_KEY=<sua-anon-public-key>\n" +
+      "  3. SUPABASE_SERVICE_ROLE_KEY=<sua-service-role-secret-key>\n\n" +
+      "Depois, execute o SQL de supabase/setup_completo.sql no SQL Editor do Supabase e rode novamente: npm run db:seed\n"
   );
   process.exit(1);
 }
@@ -75,6 +90,21 @@ async function ensureUser({ email, fullName, role }) {
 
 async function main() {
   console.log("Iniciando seed do banco de dados...");
+
+  const { error: schemaCheckError } = await supabase
+    .from("kits")
+    .select("id")
+    .limit(1);
+
+  if (schemaCheckError) {
+    console.error(
+      "\n⚠️  As tabelas ainda não existem no seu projeto Supabase (" +
+        schemaCheckError.message +
+        ").\n" +
+        "Copie e execute todo o conteúdo do arquivo supabase/setup_completo.sql no SQL Editor do painel Supabase e depois rode: npm run db:seed\n"
+    );
+    process.exit(1);
+  }
 
   const userKit1Id = await ensureUser({
     email: "kit1@exemplo.com",

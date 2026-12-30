@@ -1,3 +1,4 @@
+import "./node-ws-polyfill";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { getSupabasePublicEnv } from "./env";
