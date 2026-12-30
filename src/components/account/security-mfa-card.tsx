@@ -65,7 +65,14 @@ export function SecurityMfaCard({ isAdmin }: { isAdmin: boolean }) {
         friendlyName: "Vendpago Academy Authenticator",
       });
       if (error || !data) {
-        toast.error(error?.message || "Não foi possível iniciar o 2FA.");
+        const msg = (error?.message || "").toLowerCase();
+        if (msg.includes("disabled") || msg.includes("totp")) {
+          toast.error(
+            "O 2FA (TOTP) ainda está desativado nas configurações de autenticação do Supabase. Ative em Authentication → Multi-Factor."
+          );
+        } else {
+          toast.error(error?.message || "Não foi possível iniciar o 2FA.");
+        }
         return;
       }
       setEnrollData({
