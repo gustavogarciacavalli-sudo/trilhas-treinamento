@@ -134,45 +134,75 @@ export default async function DashboardPage() {
         />
       </div>
 
-      {/* Minhas trilhas liberadas */}
-      {unlockedTrails.length > 0 && (
-        <section className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-xl font-bold tracking-[-0.04em] text-foreground">
-              Suas trilhas
-            </h2>
-            <Link
-              href="/trilhas"
-              className="inline-flex items-center gap-1 text-sm font-medium text-accent-foreground hover:underline"
-            >
-              Ver todas
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
+      {/* Minhas trilhas liberadas (exibe somente as 3 mais assistidas) */}
+      {unlockedTrails.length > 0 && (() => {
+        const topUnlockedTrails = [...unlockedTrails]
+          .sort((a, b) => {
+            if (b.completedLessonCount !== a.completedLessonCount) {
+              return b.completedLessonCount - a.completedLessonCount;
+            }
+            if (b.progressPct !== a.progressPct) {
+              return b.progressPct - a.progressPct;
+            }
+            const timeA = a.lastActivityAt ? new Date(a.lastActivityAt).getTime() : 0;
+            const timeB = b.lastActivityAt ? new Date(b.lastActivityAt).getTime() : 0;
+            if (timeB !== timeA) return timeB - timeA;
+            return a.order_index - b.order_index;
+          })
+          .slice(0, 3);
 
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {unlockedTrails.map((trail) => (
-              <TrailCard key={trail.id} trail={trail} />
-            ))}
-          </div>
-        </section>
-      )}
+        return (
+          <section className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-xl font-bold tracking-[-0.04em] text-foreground">
+                Mais assistidas
+              </h2>
+              <Link
+                href="/trilhas"
+                className="inline-flex items-center gap-1 text-sm font-medium text-accent-foreground hover:underline"
+              >
+                {unlockedTrails.length > 3
+                  ? `Ver todas (${unlockedTrails.length})`
+                  : "Ver todas"}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
 
-      {/* Trilhas disponíveis para desbloqueio */}
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {topUnlockedTrails.map((trail) => (
+                <TrailCard key={trail.id} trail={trail} />
+              ))}
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* Trilhas disponíveis para desbloqueio (máximo 3 no Início) */}
       {lockedTrails.length > 0 && (
         <section className="space-y-4 border-t border-border pt-7">
-          <div className="space-y-1">
-            <h2 className="text-xl font-bold tracking-[-0.04em] text-foreground">
-              Outras trilhas disponíveis
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Adquiriu um novo kit? Use seu código de ativação para liberar o
-              conteúdo na hora.
-            </p>
+          <div className="flex items-end justify-between gap-2">
+            <div className="space-y-1">
+              <h2 className="text-xl font-bold tracking-[-0.04em] text-foreground">
+                Outras trilhas disponíveis
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Adquiriu um novo kit? Use seu código de ativação para liberar o
+                conteúdo na hora.
+              </p>
+            </div>
+            {lockedTrails.length > 3 && (
+              <Link
+                href="/trilhas"
+                className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-accent-foreground hover:underline"
+              >
+                Ver todas ({lockedTrails.length})
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            )}
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {lockedTrails.map((trail) => (
+            {lockedTrails.slice(0, 3).map((trail) => (
               <TrailCard key={trail.id} trail={trail} />
             ))}
           </div>

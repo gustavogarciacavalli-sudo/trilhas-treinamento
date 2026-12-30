@@ -36,6 +36,7 @@ export interface EnrichedTrail extends Trail {
   progressPct: number;
   isCompleted: boolean;
   completedAt: string | null;
+  lastActivityAt: string | null;
 }
 
 export interface ContinueLearningTarget {
@@ -253,6 +254,13 @@ export async function getStudentAcademyData(): Promise<StudentAcademyData | null
       completedAt = dates[dates.length - 1] || new Date().toISOString();
     }
 
+    const trailActivityDates = allTrailLessons
+      .map((l) => progressByLessonId.get(l.id)?.updated_at || l.completed_at)
+      .filter((d): d is string => Boolean(d))
+      .sort();
+    const lastActivityAt =
+      trailActivityDates[trailActivityDates.length - 1] || null;
+
     return {
       ...trail,
       hasAccess,
@@ -265,6 +273,7 @@ export async function getStudentAcademyData(): Promise<StudentAcademyData | null
       progressPct,
       isCompleted,
       completedAt,
+      lastActivityAt,
     };
   });
 
