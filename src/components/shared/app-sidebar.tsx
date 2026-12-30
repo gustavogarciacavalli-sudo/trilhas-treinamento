@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Award,
@@ -58,8 +58,21 @@ export function AppSidebarShell({
   children,
 }: AppSidebarShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [collapsed, setCollapsed] = React.useState(false);
   const [mobileOpen, setMobileOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    function handleGlobalSearchShortcut(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        if (pathname === "/buscar") return;
+        e.preventDefault();
+        router.push("/buscar");
+      }
+    }
+    window.addEventListener("keydown", handleGlobalSearchShortcut);
+    return () => window.removeEventListener("keydown", handleGlobalSearchShortcut);
+  }, [pathname, router]);
 
   React.useEffect(() => {
     try {
@@ -130,7 +143,16 @@ export function AppSidebarShell({
                     : "text-muted-foreground group-hover:text-foreground"
                 )}
               />
-              {!isCompact && <span className="truncate">{item.label}</span>}
+              {!isCompact && (
+                <span className="flex flex-1 items-center justify-between gap-2 truncate">
+                  <span className="truncate">{item.label}</span>
+                  {item.href === "/buscar" && (
+                    <kbd className="hidden rounded border border-border/80 bg-secondary/60 px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground lg:inline-block">
+                      Ctrl K
+                    </kbd>
+                  )}
+                </span>
+              )}
             </Link>
           );
         })}
