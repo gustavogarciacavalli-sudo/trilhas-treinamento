@@ -45,8 +45,64 @@ export interface Module {
   description: string;
   thumbnail_url?: string | null;
   order_index: number;
+  is_published?: boolean;
   created_at: string;
   updated_at: string;
+}
+
+export interface CourseQuiz {
+  id: string;
+  module_id: string;
+  title: string;
+  description: string;
+  passing_score: number;
+  is_active: boolean;
+  lock_next_course: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface QuizQuestion {
+  id: string;
+  quiz_id: string;
+  prompt: string;
+  options: string[];
+  correct_option_index: number;
+  order_index: number;
+  created_at: string;
+}
+
+export interface StudentQuizQuestion {
+  id: string;
+  prompt: string;
+  options: string[];
+  order_index: number;
+}
+
+export interface StudentQuizData {
+  id: string;
+  module_id: string;
+  title: string;
+  description: string;
+  passing_score: number;
+  is_active: boolean;
+  lock_next_course: boolean;
+  questions: StudentQuizQuestion[];
+  best_score: number | null;
+  passed: boolean;
+  attempts_count: number;
+}
+
+export interface QuizAttempt {
+  id: string;
+  user_id: string;
+  quiz_id: string;
+  answers: Record<string, number>;
+  score_pct: number;
+  correct_count: number;
+  total_questions: number;
+  passed: boolean;
+  created_at: string;
 }
 
 export interface Lesson {

@@ -225,6 +225,7 @@ export async function saveCourseAction(input: {
   description: string;
   thumbnail_url?: string | null;
   order_index: number;
+  is_published?: boolean;
 }): Promise<AdminActionResult> {
   try {
     await requireAdmin();
@@ -237,26 +238,226 @@ export async function saveCourseAction(input: {
     }
 
     const supabase = await createClient();
-    const payload = {
+    const payload: Record<string, unknown> = {
       trail_id: input.trail_id,
       title,
       description: input.description.trim(),
       thumbnail_url: input.thumbnail_url || null,
       order_index: Number.isFinite(input.order_index) ? Math.round(input.order_index) : 0,
     };
+    if (typeof input.is_published === "boolean") {
+      payload.is_published = input.is_published;
+    }
 
     if (input.id) {
       const { error } = await supabase.from("modules").update(payload).eq("id", input.id);
-      if (error) return { error: "Não foi possível atualizar o curso." };
+      if (error) {
+        if (error.message?.includes("is_published")) {
+          delete payload.is_published;
+          const retry = await supabase.from("modules").update(payload).eq("id", input.id);
+          if (retry.error) return { error: "Não foi possível atualizar o curso." };
+        } else {
+          return { error: "Não foi possível atualizar o curso." };
+        }
+      }
     } else {
       const { error } = await supabase.from("modules").insert(payload);
-      if (error) return { error: "Não foi possível criar o curso." };
+      if (error) {
+        if (error.message?.includes("is_published")) {
+          delete payload.is_published;
+          const retry = await supabase.from("modules").insert(payload);
+          if (retry.error) return { error: "Não foi possível criar o curso." };
+        } else {
+          return { error: "Não foi possível criar o curso." };
+        }
+      }
     }
 
     revalidateAllAcademyPaths();
     return { success: true, message: input.id ? "Curso atualizado!" : "Curso criado!" };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Erro ao salvar curso." };
+  }
+}
+
+export async function toggleCoursePublishedAction(
+  courseId: string,
+  isPublished: boolean
+): Promise<AdminActionResult> {
+  try {
+    await requireAdmin();
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("modules")
+      .update({ is_published: isPublished })
+      .eq("id", courseId);
+
+    if (error) {
+      if (error.message?.includes("is_published") || error.code === "PGRST204") {
+        return {
+          error:
+            "Execute a migration supabase/migrations/0005_modules_active_and_quizzes.sql no SQL Editor do Supabase para ativar/desativar módulos.",
+        };
+      }
+      return { error: "Não foi possível alterar a visibilidade do módulo." };
+    }
+
+    revalidateAllAcademyPaths();
+    return {
+      success: true,
+      message: isPublished ? "Módulo ativado para os alunos." : "Módulo desativado (oculto para alunos).",
+    };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Erro ao atualizar módulo." };
+  }
+}
+
+export async function reorderCoursesAction(
+  trailId: string,
+  orderedCourseIds: string[]
+): Promise<AdminActionResult> {
+  try {
+    await requireAdmin();
+    if (!trailId || orderedCourseIds.length === 0) {
+      return { error: "Lista de módulos inválida." };
+    }
+
+    const supabase = await createClient();
+    const updates = orderedCourseIds.map((courseId, index) =>
+      supabase
+        .from("modules")
+        .update({ order_index: index + 1 })
+        .eq("id", courseId)
+        .eq("trail_id", trailId)
+    );
+
+    const results = await Promise.all(updates);
+    if (results.some((r) => r.error)) {
+      return { error: "Não foi possível salvar a nova ordem dos módulos." };
+    }
+
+    revalidateAllAcademyPaths();
+    return { success: true, message: "Ordem dos módulos atualizada!" };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Erro ao reorganizar módulos." };
+  }
+}
+
+// ============================================================================
+// PROVAS (QUIZZES) COM TRAVA DE PROGRESSÃO
+// ============================================================================
+export interface QuizQuestionInput {
+  id?: string;
+  prompt: string;
+  options: string[];
+  correct_option_index: number;
+}
+
+export async function saveCourseQuizAction(input: {
+  module_id: string;
+  title: string;
+  description: string;
+  passing_score: number;
+  is_active: boolean;
+  lock_next_course: boolean;
+  questions: QuizQuestionInput[];
+}): Promise<AdminActionResult> {
+  try {
+    await requireAdmin();
+    if (!input.module_id) return { error: "Módulo inválido." };
+
+    const title = input.title.trim() || "Avaliação do Curso";
+    const passingScore = Math.max(1, Math.min(100, Math.round(input.passing_score || 70)));
+
+    const cleanQuestions = input.questions
+      .map((q) => ({
+        prompt: q.prompt.trim(),
+        options: q.options.map((o) => o.trim()).filter(Boolean),
+        correct_option_index: q.correct_option_index,
+      }))
+      .filter((q) => q.prompt.length > 0);
+
+    for (let i = 0; i < cleanQuestions.length; i++) {
+      const q = cleanQuestions[i];
+      if (q.options.length < 2) {
+        return { error: `A pergunta ${i + 1} precisa ter pelo menos 2 alternativas preenchidas.` };
+      }
+      if (q.correct_option_index < 0 || q.correct_option_index >= q.options.length) {
+        return { error: `Selecione uma alternativa correta válida na pergunta ${i + 1}.` };
+      }
+    }
+
+    const supabase = await createClient();
+
+    const { data: quizRow, error: quizError } = await supabase
+      .from("course_quizzes")
+      .upsert(
+        {
+          module_id: input.module_id,
+          title,
+          description: input.description.trim(),
+          passing_score: passingScore,
+          is_active: input.is_active,
+          lock_next_course: input.lock_next_course,
+        },
+        { onConflict: "module_id" }
+      )
+      .select("id")
+      .single();
+
+    if (quizError || !quizRow) {
+      if (quizError?.code === "PGRST205" || quizError?.message?.includes("course_quizzes")) {
+        return {
+          error:
+            "Execute a migration supabase/migrations/0005_modules_active_and_quizzes.sql no SQL Editor do Supabase para habilitar provas.",
+        };
+      }
+      return { error: "Não foi possível salvar a configuração da prova." };
+    }
+
+    // Recria as perguntas mantendo ordem e integridade
+    const { error: delError } = await supabase
+      .from("quiz_questions")
+      .delete()
+      .eq("quiz_id", quizRow.id);
+
+    if (delError) {
+      return { error: "Prova salva, mas houve erro ao atualizar as perguntas." };
+    }
+
+    if (cleanQuestions.length > 0) {
+      const { error: insError } = await supabase.from("quiz_questions").insert(
+        cleanQuestions.map((q, idx) => ({
+          quiz_id: quizRow.id,
+          prompt: q.prompt,
+          options: q.options,
+          correct_option_index: q.correct_option_index,
+          order_index: idx + 1,
+        }))
+      );
+
+      if (insError) {
+        return { error: "Prova salva, mas houve erro ao gravar as perguntas." };
+      }
+    }
+
+    revalidateAllAcademyPaths();
+    return { success: true, message: "Prova salva com sucesso!" };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Erro ao salvar prova." };
+  }
+}
+
+export async function deleteCourseQuizAction(quizId: string): Promise<AdminActionResult> {
+  try {
+    await requireAdmin();
+    const supabase = await createClient();
+    const { error } = await supabase.from("course_quizzes").delete().eq("id", quizId);
+    if (error) return { error: "Não foi possível excluir a prova." };
+    revalidateAllAcademyPaths();
+    return { success: true, message: "Prova removida." };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Erro ao excluir prova." };
   }
 }
 

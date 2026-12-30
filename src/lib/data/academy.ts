@@ -1,15 +1,17 @@
 import { createClient } from "@/lib/supabase/server";
 import type {
+  CourseQuiz,
   Kit,
   KitTrail,
   Lesson,
   LessonProgress,
   Module,
   Profile,
+  QuizAttempt,
   Trail,
 } from "@/types/database";
 
-export type CourseStatus = "nao_iniciado" | "em_andamento" | "concluido";
+export type CourseStatus = "nao_iniciado" | "em_andamento" | "concluido" | "bloqueado";
 
 export interface EnrichedLesson extends Lesson {
   completed: boolean;
@@ -23,6 +25,11 @@ export interface EnrichedCourse extends Module {
   totalDurationSeconds: number;
   progressPct: number;
   status: CourseStatus;
+  hasActiveQuiz: boolean;
+  quizLockNext: boolean;
+  quizPassed: boolean;
+  isLockedByQuiz: boolean;
+  blockingCourse: { id: string; title: string } | null;
 }
 
 export interface EnrichedTrail extends Trail {
@@ -94,6 +101,8 @@ export async function getStudentAcademyData(): Promise<StudentAcademyData | null
     modulesRes,
     lessonsRes,
     progressRes,
+    quizzesRes,
+    attemptsRes,
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -133,6 +142,16 @@ export async function getStudentAcademyData(): Promise<StudentAcademyData | null
       .select("*")
       .eq("user_id", user.id)
       .returns<LessonProgress[]>(),
+    // Resiliente: retorna vazio se migration 0005 ainda não foi aplicada
+    supabase
+      .from("course_quizzes")
+      .select("*")
+      .returns<CourseQuiz[]>(),
+    supabase
+      .from("quiz_attempts")
+      .select("quiz_id, passed, score_pct")
+      .eq("user_id", user.id)
+      .returns<Pick<QuizAttempt, "quiz_id" | "passed" | "score_pct">[]>(),
   ]);
 
   const profile = profileRes.data;
@@ -153,9 +172,19 @@ export async function getStudentAcademyData(): Promise<StudentAcademyData | null
   const allKitsById = new Map((kitsRes.data || []).map((k) => [k.id, k]));
   const kitTrails = kitTrailsRes.data || [];
   const rawTrails = trailsRes.data || [];
-  const rawModules = modulesRes.data || [];
+  const rawModules = (modulesRes.data || []).filter(
+    (m) => isAdmin || m.is_published !== false
+  );
   const rawLessons = lessonsRes.data || [];
   const progressRows = progressRes.data || [];
+  const quizByModuleId = new Map<string, CourseQuiz>(
+    (quizzesRes.error ? [] : quizzesRes.data || []).map((q) => [q.module_id, q])
+  );
+  const passedQuizIds = new Set<string>(
+    (attemptsRes.error ? [] : attemptsRes.data || [])
+      .filter((a) => a.passed)
+      .map((a) => a.quiz_id)
+  );
 
   const progressByLessonId = new Map<string, LessonProgress>(
     progressRows.map((p) => [p.lesson_id, p])
@@ -197,6 +226,11 @@ export async function getStudentAcademyData(): Promise<StudentAcademyData | null
       status = "em_andamento";
     }
 
+    const quiz = quizByModuleId.get(mod.id);
+    const hasActiveQuiz = Boolean(quiz && quiz.is_active);
+    const quizLockNext = Boolean(hasActiveQuiz && quiz?.lock_next_course);
+    const quizPassed = Boolean(quiz && passedQuizIds.has(quiz.id));
+
     const enrichedCourse: EnrichedCourse = {
       ...mod,
       lessons,
@@ -205,11 +239,35 @@ export async function getStudentAcademyData(): Promise<StudentAcademyData | null
       totalDurationSeconds,
       progressPct,
       status,
+      hasActiveQuiz,
+      quizLockNext,
+      quizPassed,
+      isLockedByQuiz: false,
+      blockingCourse: null,
     };
 
     const list = coursesByTrail.get(mod.trail_id) || [];
     list.push(enrichedCourse);
     coursesByTrail.set(mod.trail_id, list);
+  }
+
+  // Aplica regra de trava sequencial por prova aprovada dentro de cada trilha
+  for (const [trailId, list] of coursesByTrail.entries()) {
+    const sorted = list.sort((a, b) => a.order_index - b.order_index);
+    let activeBlocker: { id: string; title: string } | null = null;
+
+    for (const course of sorted) {
+      if (!isAdmin && activeBlocker) {
+        course.isLockedByQuiz = true;
+        course.blockingCourse = activeBlocker;
+        course.status = "bloqueado";
+      }
+      if (!activeBlocker && course.hasActiveQuiz && course.quizLockNext && !course.quizPassed) {
+        activeBlocker = { id: course.id, title: course.title };
+      }
+    }
+
+    coursesByTrail.set(trailId, sorted);
   }
 
   // Enriquece cada trilha
@@ -304,6 +362,7 @@ export async function getStudentAcademyData(): Promise<StudentAcademyData | null
 
   for (const trail of unlockedTrails) {
     for (const course of trail.courses) {
+      if (course.isLockedByQuiz) continue;
       for (const lesson of course.lessons) {
         flatUnlockedLessons.push({ trail, course, lesson });
       }

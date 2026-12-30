@@ -3,9 +3,31 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
+  DndContext,
+  PointerSensor,
+  KeyboardSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import {
+  ArrowDown,
+  ArrowUp,
   BookOpen,
+  ClipboardCheck,
   Clock,
+  GripVertical,
   Loader2,
+  Lock,
   Pencil,
   PlayCircle,
   Plus,
@@ -16,10 +38,13 @@ import {
   deleteCourseAction,
   deleteLessonAction,
   deleteTrailAction,
+  reorderCoursesAction,
   saveCourseAction,
   saveLessonAction,
   saveTrailAction,
+  toggleCoursePublishedAction,
 } from "@/actions/admin";
+import { QuizEditorDialog } from "@/components/admin/quiz-editor-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ImageUploadField } from "@/components/shared/image-upload-field";
 import {
@@ -43,17 +68,263 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDuration, formatSecondsToClock } from "@/lib/utils";
-import type { Lesson, Module, Trail } from "@/types/database";
+import type { CourseQuiz, Lesson, Module, QuizQuestion, Trail } from "@/types/database";
 
 interface TrailsManagerProps {
   trails: Trail[];
   courses: Module[];
   lessons: Lesson[];
+  quizzes: CourseQuiz[];
+  quizQuestions: QuizQuestion[];
 }
 
-export function TrailsManager({ trails, courses, lessons }: TrailsManagerProps) {
+function SortableCourseItem({
+  course,
+  index,
+  total,
+  courseLessons,
+  quiz,
+  questionCount,
+  isPending,
+  onMove,
+  onTogglePublished,
+  onOpenQuiz,
+  onOpenNewLesson,
+  onOpenEditCourse,
+  onDeleteCourse,
+  onOpenEditLesson,
+  onDeleteLesson,
+}: {
+  course: Module;
+  index: number;
+  total: number;
+  courseLessons: Lesson[];
+  quiz: CourseQuiz | null;
+  questionCount: number;
+  isPending: boolean;
+  onMove: (delta: -1 | 1) => void;
+  onTogglePublished: (next: boolean) => void;
+  onOpenQuiz: () => void;
+  onOpenNewLesson: () => void;
+  onOpenEditCourse: () => void;
+  onDeleteCourse: () => void;
+  onOpenEditLesson: (l: Lesson) => void;
+  onDeleteLesson: (l: Lesson) => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: course.id });
+
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.65 : 1,
+    zIndex: isDragging ? 20 : undefined,
+  };
+
+  const isPublished = course.is_published !== false;
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`rounded-2xl border bg-card/85 p-4 space-y-3 transition-colors ${
+        isPublished ? "border-border" : "border-dashed border-border/80 opacity-80"
+      } ${isDragging ? "shadow-xl border-primary" : ""}`}
+    >
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex items-center gap-2.5">
+          {/* Alça de arrastar e soltar */}
+          <button
+            type="button"
+            {...attributes}
+            {...listeners}
+            title="Arraste para reorganizar"
+            aria-label={`Arrastar ${course.title}`}
+            className="flex h-8 w-6 shrink-0 cursor-grab items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground active:cursor-grabbing"
+          >
+            <GripVertical className="h-4 w-4" />
+          </button>
+
+          {course.thumbnail_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={course.thumbnail_url}
+              alt={course.title}
+              className="h-10 w-14 shrink-0 rounded-lg border border-border object-cover"
+            />
+          ) : (
+            <div className="flex h-10 w-14 shrink-0 items-center justify-center rounded-lg border border-border bg-secondary/50 text-accent-foreground">
+              <PlayCircle className="h-4 w-4" />
+            </div>
+          )}
+
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="font-semibold text-foreground">{course.title}</p>
+              {!isPublished && <Badge variant="secondary">Desativado</Badge>}
+              {quiz && quiz.is_active && (
+                <Badge variant={quiz.lock_next_course ? "warning" : "accent"}>
+                  {quiz.lock_next_course ? (
+                    <Lock className="h-3 w-3" />
+                  ) : (
+                    <ClipboardCheck className="h-3 w-3" />
+                  )}
+                  Prova ({questionCount} {questionCount === 1 ? "questão" : "questões"})
+                </Badge>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Ordem #{index + 1} • {courseLessons.length}{" "}
+              {courseLessons.length === 1 ? "aula" : "aulas"}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Setas rápidas de reordenação (ótimo no celular) */}
+          <div className="flex items-center rounded-lg border border-border bg-secondary/35 p-0.5">
+            <Button
+              size="icon"
+              variant="ghost"
+              disabled={isPending || index === 0}
+              onClick={() => onMove(-1)}
+              title="Subir módulo"
+              className="h-7 w-7"
+            >
+              <ArrowUp className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              disabled={isPending || index === total - 1}
+              onClick={() => onMove(1)}
+              title="Descer módulo"
+              className="h-7 w-7"
+            >
+              <ArrowDown className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+
+          {/* Toggle Ativo / Desativado */}
+          <div className="flex items-center gap-2 rounded-lg border border-border bg-secondary/25 px-2.5 py-1">
+            <span className="text-xs text-muted-foreground">
+              {isPublished ? "Ativo" : "Oculto"}
+            </span>
+            <Switch
+              checked={isPublished}
+              onCheckedChange={onTogglePublished}
+              disabled={isPending}
+            />
+          </div>
+
+          <Button size="sm" variant="secondary" onClick={onOpenQuiz}>
+            <ClipboardCheck className="h-3.5 w-3.5 text-primary" />
+            Prova
+          </Button>
+
+          <Button size="sm" variant="outline" onClick={onOpenNewLesson}>
+            <Plus className="h-3.5 w-3.5" />
+            Aula
+          </Button>
+
+          <Button size="sm" variant="ghost" onClick={onOpenEditCourse} title="Editar módulo">
+            <Pencil className="h-3.5 w-3.5" />
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={onDeleteCourse}
+            title="Excluir módulo"
+            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      </div>
+
+      {courseLessons.length === 0 ? (
+        <p className="pl-1 text-xs text-muted-foreground">
+          Nenhuma aula adicionada neste módulo.
+        </p>
+      ) : (
+        <div className="space-y-2 border-t border-border/70 pt-3">
+          {courseLessons.map((lesson) => (
+            <div
+              key={lesson.id}
+              className="flex flex-col gap-2 rounded-xl border border-border/70 bg-secondary/30 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs text-muted-foreground">
+                    #{lesson.order_index}
+                  </span>
+                  <span className="truncate text-sm font-medium text-foreground">
+                    {lesson.title}
+                  </span>
+                  {!lesson.is_published && (
+                    <Badge variant="secondary">Rascunho</Badge>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="h-3 w-3 text-primary" />
+                    {formatDuration(lesson.duration_seconds)}
+                  </span>
+                  <span className="font-mono">YouTube: {lesson.youtube_id}</span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1">
+                <Button size="sm" variant="ghost" onClick={() => onOpenEditLesson(lesson)}>
+                  <Pencil className="h-3.5 w-3.5" />
+                  Editar
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => onDeleteLesson(lesson)}
+                  className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function TrailsManager({
+  trails,
+  courses,
+  lessons,
+  quizzes,
+  quizQuestions,
+}: TrailsManagerProps) {
   const router = useRouter();
   const [isPending, startTransition] = React.useTransition();
+
+  // Estado local dos cursos para reordenação instantânea (otimista)
+  const [localCourses, setLocalCourses] = React.useState<Module[]>(courses);
+  React.useEffect(() => {
+    setLocalCourses(courses);
+  }, [courses]);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  // Modal de Prova
+  const [quizDialogCourse, setQuizDialogCourse] = React.useState<Module | null>(null);
 
   // Modal de Trilha
   const [trailOpen, setTrailOpen] = React.useState(false);
@@ -73,6 +344,7 @@ export function TrailsManager({ trails, courses, lessons }: TrailsManagerProps) 
   const [courseDesc, setCourseDesc] = React.useState("");
   const [courseThumb, setCourseThumb] = React.useState<string | null>(null);
   const [courseOrder, setCourseOrder] = React.useState("1");
+  const [coursePublished, setCoursePublished] = React.useState(true);
 
   // Modal de Aula
   const [lessonOpen, setLessonOpen] = React.useState(false);
@@ -84,6 +356,76 @@ export function TrailsManager({ trails, courses, lessons }: TrailsManagerProps) 
   const [lessonDuration, setLessonDuration] = React.useState("5:00");
   const [lessonOrder, setLessonOrder] = React.useState("1");
   const [lessonPublished, setLessonPublished] = React.useState(true);
+
+  function persistCourseOrder(trailId: string, reorderedTrailCourses: Module[]) {
+    // Atualiza estado local imediatamente
+    setLocalCourses((prev) => {
+      const others = prev.filter((c) => c.trail_id !== trailId);
+      const updated = reorderedTrailCourses.map((c, idx) => ({
+        ...c,
+        order_index: idx + 1,
+      }));
+      return [...others, ...updated];
+    });
+
+    startTransition(async () => {
+      const res = await reorderCoursesAction(
+        trailId,
+        reorderedTrailCourses.map((c) => c.id)
+      );
+      if (res.error) {
+        toast.error(res.error);
+        setLocalCourses(courses);
+        return;
+      }
+      toast.success("Ordem dos módulos salva!");
+      router.refresh();
+    });
+  }
+
+  function handleDragEnd(trailId: string, event: DragEndEvent) {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const list = localCourses
+      .filter((c) => c.trail_id === trailId)
+      .sort((a, b) => a.order_index - b.order_index);
+
+    const oldIndex = list.findIndex((c) => c.id === active.id);
+    const newIndex = list.findIndex((c) => c.id === over.id);
+    if (oldIndex < 0 || newIndex < 0) return;
+
+    persistCourseOrder(trailId, arrayMove(list, oldIndex, newIndex));
+  }
+
+  function handleMoveCourse(trailId: string, courseId: string, delta: -1 | 1) {
+    const list = localCourses
+      .filter((c) => c.trail_id === trailId)
+      .sort((a, b) => a.order_index - b.order_index);
+
+    const oldIndex = list.findIndex((c) => c.id === courseId);
+    const newIndex = oldIndex + delta;
+    if (oldIndex < 0 || newIndex < 0 || newIndex >= list.length) return;
+
+    persistCourseOrder(trailId, arrayMove(list, oldIndex, newIndex));
+  }
+
+  function handleToggleCoursePublished(courseId: string, nextPublished: boolean) {
+    setLocalCourses((prev) =>
+      prev.map((c) => (c.id === courseId ? { ...c, is_published: nextPublished } : c))
+    );
+
+    startTransition(async () => {
+      const res = await toggleCoursePublishedAction(courseId, nextPublished);
+      if (res.error) {
+        toast.error(res.error);
+        setLocalCourses(courses);
+        return;
+      }
+      toast.success(res.message || "Visibilidade atualizada.");
+      router.refresh();
+    });
+  }
 
   function openNewTrail() {
     setEditingTrail(null);
@@ -108,13 +450,14 @@ export function TrailsManager({ trails, courses, lessons }: TrailsManagerProps) 
   }
 
   function openNewCourse(trailId: string) {
-    const count = courses.filter((c) => c.trail_id === trailId).length;
+    const count = localCourses.filter((c) => c.trail_id === trailId).length;
     setEditingCourse(null);
     setCourseTrailId(trailId);
     setCourseTitle("");
     setCourseDesc("");
     setCourseThumb(null);
     setCourseOrder(String(count + 1));
+    setCoursePublished(true);
     setCourseOpen(true);
   }
 
@@ -125,6 +468,7 @@ export function TrailsManager({ trails, courses, lessons }: TrailsManagerProps) 
     setCourseDesc(c.description);
     setCourseThumb(c.thumbnail_url || null);
     setCourseOrder(String(c.order_index));
+    setCoursePublished(c.is_published !== false);
     setCourseOpen(true);
   }
 
@@ -197,24 +541,25 @@ export function TrailsManager({ trails, courses, lessons }: TrailsManagerProps) 
         description: courseDesc,
         thumbnail_url: courseThumb,
         order_index: Number(courseOrder) || 0,
+        is_published: coursePublished,
       });
       if (res.error) {
         toast.error(res.error);
         return;
       }
-      toast.success(res.message || "Curso salvo!");
+      toast.success(res.message || "Módulo salvo!");
       setCourseOpen(false);
       router.refresh();
     });
   }
 
   function handleDeleteCourse(c: Module) {
-    if (!window.confirm(`Excluir o curso "${c.title}" e todas as suas aulas?`)) return;
+    if (!window.confirm(`Excluir o módulo "${c.title}" e todas as suas aulas?`)) return;
     startTransition(async () => {
       const res = await deleteCourseAction(c.id);
       if (res.error) toast.error(res.error);
       else {
-        toast.success("Curso excluído.");
+        toast.success("Módulo excluído.");
         router.refresh();
       }
     });
@@ -255,15 +600,23 @@ export function TrailsManager({ trails, courses, lessons }: TrailsManagerProps) 
     });
   }
 
+  const activeQuiz = quizDialogCourse
+    ? quizzes.find((q) => q.module_id === quizDialogCourse.id) || null
+    : null;
+  const activeQuestions = activeQuiz
+    ? quizQuestions.filter((qq) => qq.quiz_id === activeQuiz.id)
+    : [];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-[-0.045em] text-foreground">
-            Trilhas, Cursos e Aulas
+            Trilhas, Módulos e Aulas
           </h1>
           <p className="text-sm text-muted-foreground">
-            Organize a hierarquia completa, envie fotos de capa e cole links ou IDs do YouTube não listados.
+            Arraste os módulos para reorganizar, ative/desative quando quiser e
+            crie provas com trava para liberar as próximas partes.
           </p>
         </div>
 
@@ -277,7 +630,7 @@ export function TrailsManager({ trails, courses, lessons }: TrailsManagerProps) 
         <EmptyState
           icon={BookOpen}
           title="Nenhuma trilha cadastrada"
-          description="Crie sua primeira trilha para adicionar cursos e aulas em vídeo."
+          description="Crie sua primeira trilha para adicionar módulos e aulas em vídeo."
           action={
             <Button onClick={openNewTrail}>
               <Plus className="h-4 w-4" />
@@ -286,9 +639,9 @@ export function TrailsManager({ trails, courses, lessons }: TrailsManagerProps) 
           }
         />
       ) : (
-        <Accordion type="multiple" defaultValue={trails.map((t) => t.id)} className="space-y-4">
+        <Accordion type="multiple" defaultValue={trails.slice(0, 1).map((t) => t.id)} className="space-y-4">
           {trails.map((trail) => {
-            const trailCourses = courses
+            const trailCourses = localCourses
               .filter((c) => c.trail_id === trail.id)
               .sort((a, b) => a.order_index - b.order_index);
             const totalLessons = trailCourses.reduce(
@@ -323,7 +676,7 @@ export function TrailsManager({ trails, courses, lessons }: TrailsManagerProps) 
                       </div>
                       <p className="text-xs text-muted-foreground">
                         Ordem #{trail.order_index} • {trailCourses.length}{" "}
-                        {trailCourses.length === 1 ? "curso" : "cursos"} • {totalLessons}{" "}
+                        {trailCourses.length === 1 ? "módulo" : "módulos"} • {totalLessons}{" "}
                         {totalLessons === 1 ? "aula" : "aulas"}
                       </p>
                     </div>
@@ -334,7 +687,7 @@ export function TrailsManager({ trails, courses, lessons }: TrailsManagerProps) 
                   <div className="flex flex-wrap items-center gap-2">
                     <Button size="sm" onClick={() => openNewCourse(trail.id)}>
                       <Plus className="h-3.5 w-3.5" />
-                      Novo Curso
+                      Novo Módulo
                     </Button>
                     <Button size="sm" variant="outline" onClick={() => openEditTrail(trail)}>
                       <Pencil className="h-3.5 w-3.5" />
@@ -354,130 +707,55 @@ export function TrailsManager({ trails, courses, lessons }: TrailsManagerProps) 
 
                   {trailCourses.length === 0 ? (
                     <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
-                      Nenhum curso nesta trilha ainda. Clique em &quot;Novo Curso&quot;.
+                      Nenhum módulo nesta trilha ainda. Clique em &quot;Novo Módulo&quot;.
                     </p>
                   ) : (
-                    <div className="space-y-4">
-                      {trailCourses.map((course) => {
-                        const courseLessons = lessons
-                          .filter((l) => l.module_id === course.id)
-                          .sort((a, b) => a.order_index - b.order_index);
+                    <DndContext
+                      sensors={sensors}
+                      collisionDetection={closestCenter}
+                      onDragEnd={(event) => handleDragEnd(trail.id, event)}
+                    >
+                      <SortableContext
+                        items={trailCourses.map((c) => c.id)}
+                        strategy={verticalListSortingStrategy}
+                      >
+                        <div className="space-y-3">
+                          {trailCourses.map((course, idx) => {
+                            const courseLessons = lessons
+                              .filter((l) => l.module_id === course.id)
+                              .sort((a, b) => a.order_index - b.order_index);
+                            const quiz =
+                              quizzes.find((q) => q.module_id === course.id) || null;
+                            const qCount = quiz
+                              ? quizQuestions.filter((qq) => qq.quiz_id === quiz.id).length
+                              : 0;
 
-                        return (
-                          <div
-                            key={course.id}
-                            className="rounded-2xl border border-border bg-card/85 p-4 space-y-3"
-                          >
-                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                              <div className="flex items-center gap-3">
-                                {course.thumbnail_url ? (
-                                  // eslint-disable-next-line @next/next/no-img-element
-                                  <img
-                                    src={course.thumbnail_url}
-                                    alt={course.title}
-                                    className="h-10 w-14 rounded-lg border border-border object-cover"
-                                  />
-                                ) : (
-                                  <div className="flex h-10 w-14 items-center justify-center rounded-lg border border-border bg-secondary/50 text-accent-foreground">
-                                    <PlayCircle className="h-4 w-4" />
-                                  </div>
-                                )}
-                                <div>
-                                  <p className="font-semibold text-foreground">{course.title}</p>
-                                  <p className="text-xs text-muted-foreground">
-                                    Ordem #{course.order_index} • {courseLessons.length}{" "}
-                                    {courseLessons.length === 1 ? "aula" : "aulas"}
-                                  </p>
-                                </div>
-                              </div>
-
-                              <div className="flex flex-wrap items-center gap-2">
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => openNewLesson(course.id)}
-                                >
-                                  <Plus className="h-3.5 w-3.5" />
-                                  Nova Aula
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  onClick={() => openEditCourse(course)}
-                                >
-                                  <Pencil className="h-3.5 w-3.5" />
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  onClick={() => handleDeleteCourse(course)}
-                                  className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </Button>
-                              </div>
-                            </div>
-
-                            {courseLessons.length === 0 ? (
-                              <p className="pl-1 text-xs text-muted-foreground">
-                                Nenhuma aula adicionada neste curso.
-                              </p>
-                            ) : (
-                              <div className="space-y-2 border-t border-border/70 pt-3">
-                                {courseLessons.map((lesson) => (
-                                  <div
-                                    key={lesson.id}
-                                    className="flex flex-col gap-2 rounded-xl border border-border/70 bg-secondary/30 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between"
-                                  >
-                                    <div className="min-w-0 space-y-0.5">
-                                      <div className="flex flex-wrap items-center gap-2">
-                                        <span className="text-xs font-mono text-muted-foreground">
-                                          #{lesson.order_index}
-                                        </span>
-                                        <span className="truncate text-sm font-medium text-foreground">
-                                          {lesson.title}
-                                        </span>
-                                        {!lesson.is_published && (
-                                          <Badge variant="secondary">Rascunho</Badge>
-                                        )}
-                                      </div>
-                                      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                                        <span className="inline-flex items-center gap-1">
-                                          <Clock className="h-3 w-3 text-primary" />
-                                          {formatDuration(lesson.duration_seconds)}
-                                        </span>
-                                        <span className="font-mono">
-                                          YouTube: {lesson.youtube_id}
-                                        </span>
-                                      </div>
-                                    </div>
-
-                                    <div className="flex items-center gap-1">
-                                      <Button
-                                        size="sm"
-                                        variant="ghost"
-                                        onClick={() => openEditLesson(lesson)}
-                                      >
-                                        <Pencil className="h-3.5 w-3.5" />
-                                        Editar
-                                      </Button>
-                                      <Button
-                                        size="sm"
-                                        variant="ghost"
-                                        onClick={() => handleDeleteLesson(lesson)}
-                                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                                      >
-                                        <Trash2 className="h-3.5 w-3.5" />
-                                      </Button>
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
+                            return (
+                              <SortableCourseItem
+                                key={course.id}
+                                course={course}
+                                index={idx}
+                                total={trailCourses.length}
+                                courseLessons={courseLessons}
+                                quiz={quiz}
+                                questionCount={qCount}
+                                isPending={isPending}
+                                onMove={(delta) => handleMoveCourse(trail.id, course.id, delta)}
+                                onTogglePublished={(next) =>
+                                  handleToggleCoursePublished(course.id, next)
+                                }
+                                onOpenQuiz={() => setQuizDialogCourse(course)}
+                                onOpenNewLesson={() => openNewLesson(course.id)}
+                                onOpenEditCourse={() => openEditCourse(course)}
+                                onDeleteCourse={() => handleDeleteCourse(course)}
+                                onOpenEditLesson={openEditLesson}
+                                onDeleteLesson={handleDeleteLesson}
+                              />
+                            );
+                          })}
+                        </div>
+                      </SortableContext>
+                    </DndContext>
                   )}
                 </AccordionContent>
               </AccordionItem>
@@ -485,6 +763,15 @@ export function TrailsManager({ trails, courses, lessons }: TrailsManagerProps) 
           })}
         </Accordion>
       )}
+
+      {/* Editor de Prova com trava */}
+      <QuizEditorDialog
+        open={Boolean(quizDialogCourse)}
+        onOpenChange={(open) => !open && setQuizDialogCourse(null)}
+        course={quizDialogCourse}
+        existingQuiz={activeQuiz}
+        existingQuestions={activeQuestions}
+      />
 
       {/* Modal Trilha */}
       <Dialog open={trailOpen} onOpenChange={setTrailOpen}>
@@ -567,19 +854,19 @@ export function TrailsManager({ trails, courses, lessons }: TrailsManagerProps) 
         </DialogContent>
       </Dialog>
 
-      {/* Modal Curso */}
+      {/* Modal Curso / Módulo */}
       <Dialog open={courseOpen} onOpenChange={setCourseOpen}>
         <DialogContent className="max-w-xl">
           <DialogHeader>
-            <DialogTitle>{editingCourse ? "Editar Curso" : "Novo Curso"}</DialogTitle>
+            <DialogTitle>{editingCourse ? "Editar Módulo" : "Novo Módulo"}</DialogTitle>
             <DialogDescription>
-              Cursos agrupam aulas dentro de uma trilha.
+              Módulos agrupam aulas dentro de uma trilha e podem ter provas com trava.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveCourse} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-[1fr_110px]">
               <div className="space-y-2">
-                <Label htmlFor="course-title">Nome do curso</Label>
+                <Label htmlFor="course-title">Nome do módulo</Label>
                 <Input
                   id="course-title"
                   value={courseTitle}
@@ -612,8 +899,18 @@ export function TrailsManager({ trails, courses, lessons }: TrailsManagerProps) 
               folder="courses"
               currentUrl={courseThumb}
               onUploaded={setCourseThumb}
-              label="Miniatura do curso"
+              label="Miniatura do módulo"
             />
+
+            <div className="flex items-center justify-between rounded-xl border border-border bg-secondary/25 px-4 py-3">
+              <div>
+                <p className="text-sm font-medium text-foreground">Módulo ativo</p>
+                <p className="text-xs text-muted-foreground">
+                  Módulos desativados ficam ocultos para alunos.
+                </p>
+              </div>
+              <Switch checked={coursePublished} onCheckedChange={setCoursePublished} />
+            </div>
 
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setCourseOpen(false)}>
@@ -621,7 +918,7 @@ export function TrailsManager({ trails, courses, lessons }: TrailsManagerProps) 
               </Button>
               <Button type="submit" disabled={isPending}>
                 {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                Salvar curso
+                Salvar módulo
               </Button>
             </DialogFooter>
           </form>
@@ -634,7 +931,7 @@ export function TrailsManager({ trails, courses, lessons }: TrailsManagerProps) 
           <DialogHeader>
             <DialogTitle>{editingLesson ? "Editar Aula" : "Nova Aula"}</DialogTitle>
             <DialogDescription>
-              Você pode colar tanto o ID do vídeo quanto o link completo do YouTube (ex.: youtu.be/...).
+              Cole o ID do vídeo ou o link completo do YouTube (ex.: youtu.be/...).
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveLesson} className="space-y-4">
