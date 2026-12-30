@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { BookOpen, Clock, Lock } from "lucide-react";
+import { BookOpen, CheckCircle2, Clock, Lock, Trophy } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { EmptyState } from "@/components/shared/empty-state";
 import { MotionFade } from "@/components/shared/motion-fade";
 import { RedeemCodeDialog } from "@/components/kits/redeem-code-dialog";
+import { CertificateDownloadButton } from "@/components/trails/certificate-download-button";
 import { CourseCard } from "@/components/trails/course-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -81,7 +82,10 @@ export default async function TrailDetailPage({
                   </Badge>
                 ))}
                 {trail.isCompleted && (
-                  <Badge variant="success">Trilha concluída</Badge>
+                  <Badge variant="success">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Concluído
+                  </Badge>
                 )}
               </div>
 
@@ -92,7 +96,28 @@ export default async function TrailDetailPage({
                 {trail.description}
               </p>
             </div>
+
+            {trail.isCompleted && (
+              <CertificateDownloadButton
+                trailId={trail.id}
+                trailTitle={trail.title}
+                studentName={data.fullName}
+                lessonCount={trail.lessonCount}
+                totalDurationSeconds={trail.totalDurationSeconds}
+                className="w-full shrink-0 sm:w-auto"
+              />
+            )}
           </div>
+
+          {trail.isCompleted && (
+            <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-success">
+              <Trophy className="h-5 w-5 shrink-0" />
+              <span className="font-medium">
+                Parabéns! Você concluiu 100% deste curso. Seu status foi
+                atualizado automaticamente para <strong>Concluído</strong>.
+              </span>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-5 text-xs text-muted-foreground sm:text-sm">
             <span className="inline-flex items-center gap-1.5">

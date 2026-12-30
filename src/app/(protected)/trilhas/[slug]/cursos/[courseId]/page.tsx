@@ -148,13 +148,20 @@ export default async function CoursePage({
         />
       ) : (
         <CoursePlayerView
+          trailId={trail.id}
           trailSlug={trail.slug}
           trailTitle={trail.title}
+          trailLessonCount={trail.lessonCount}
+          trailTotalDurationSeconds={trail.totalDurationSeconds}
+          studentName={data.fullName}
           courseId={course.id}
           courseTitle={course.title}
           lessons={course.lessons}
           initialLessonId={aula}
           nextCourse={nextCourse}
+          isLastCourse={!nextCourse}
+          requiresQuizPass={Boolean(quiz?.is_active && quiz?.lock_next_course && quiz.questions.length > 0)}
+          quizPassed={Boolean(quiz?.passed)}
           whatsappSupportNumber={whatsappSupportNumber}
         />
       )}

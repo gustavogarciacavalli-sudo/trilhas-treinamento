@@ -6,8 +6,10 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
+  Award,
   CheckCircle2,
   Circle,
+  ClipboardCheck,
   Clock,
   Download,
   FileText,
@@ -16,37 +18,61 @@ import {
   Play,
   ThumbsDown,
   ThumbsUp,
+  Trophy,
 } from "lucide-react";
 import { toast } from "sonner";
 import { submitLessonFeedbackAction } from "@/actions/extras";
 import { toggleLessonProgressAction } from "@/actions/progress";
+import { CertificateDownloadButton } from "@/components/trails/certificate-download-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import type { EnrichedLesson } from "@/lib/data/academy";
 import { cn, formatDuration } from "@/lib/utils";
 
 interface CoursePlayerViewProps {
+  trailId: string;
   trailSlug: string;
   trailTitle: string;
+  trailLessonCount: number;
+  trailTotalDurationSeconds: number;
+  studentName: string;
   courseId: string;
   courseTitle: string;
   lessons: EnrichedLesson[];
   initialLessonId?: string;
   nextCourse?: { id: string; title: string } | null;
+  isLastCourse: boolean;
+  requiresQuizPass?: boolean;
+  quizPassed?: boolean;
   whatsappSupportNumber: string;
 }
 
 export function CoursePlayerView({
+  trailId,
   trailSlug,
   trailTitle,
+  trailLessonCount,
+  trailTotalDurationSeconds,
+  studentName,
   courseId,
   courseTitle,
   lessons,
   initialLessonId,
   nextCourse,
+  isLastCourse,
+  requiresQuizPass = false,
+  quizPassed = false,
   whatsappSupportNumber,
 }: CoursePlayerViewProps) {
   const router = useRouter();
@@ -68,6 +94,7 @@ export function CoursePlayerView({
   const [showCommentBox, setShowCommentBox] = React.useState(false);
   const [commentDraft, setCommentDraft] = React.useState("");
   const [savingFeedback, setSavingFeedback] = React.useState(false);
+  const [finishModalOpen, setFinishModalOpen] = React.useState(false);
 
   const defaultLesson =
     lessons.find((l) => l.id === initialLessonId) ||
@@ -97,6 +124,32 @@ export function CoursePlayerView({
   const completedCount = lessons.filter((l) => completedMap[l.id]).length;
   const courseProgressPct =
     lessons.length > 0 ? Math.round((completedCount / lessons.length) * 100) : 0;
+  const isModuleFinished = lessons.length > 0 && completedCount === lessons.length;
+  const quizBlocksFinish = requiresQuizPass && !quizPassed;
+
+  async function handleFinishCourse() {
+    if (!activeLesson) return;
+
+    // Se a última aula ainda não estiver marcada, conclui automaticamente antes de finalizar
+    if (!completedMap[activeLesson.id]) {
+      setCompletedMap((prev) => ({ ...prev, [activeLesson.id]: true }));
+      const res = await toggleLessonProgressAction(
+        activeLesson.id,
+        true,
+        trailSlug,
+        courseId
+      );
+      if (res.error) {
+        setCompletedMap((prev) => ({ ...prev, [activeLesson.id]: false }));
+        toast.error(res.error);
+        return;
+      }
+    }
+
+    router.refresh();
+    setFinishModalOpen(true);
+    toast.success("Parabéns! Curso finalizado com sucesso!");
+  }
 
   const currentFeedback = activeLesson
     ? feedbackMap[activeLesson.id] || { helpful: null, comment: "" }
@@ -132,7 +185,11 @@ export function CoursePlayerView({
 
       toast.success(
         nextValue
-          ? "Aula marcada como concluída!"
+          ? completedCount + 1 === lessons.length
+            ? isLastCourse
+              ? "Módulo concluído! Clique em 'Finalizar curso' para encerrar a trilha."
+              : "Módulo concluído automaticamente! Avance para o próximo módulo."
+            : "Aula marcada como concluída!"
           : "Marcação de conclusão removida."
       );
       router.refresh();
@@ -260,7 +317,25 @@ export function CoursePlayerView({
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </Button>
-              ) : null}
+              ) : quizBlocksFinish ? (
+                <Button asChild variant="default" className="flex-1 sm:flex-none">
+                  <a href="#prova">
+                    <ClipboardCheck className="h-4 w-4" />
+                    Fazer prova para finalizar
+                  </a>
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="success"
+                  onClick={() => void handleFinishCourse()}
+                  disabled={isPending}
+                  className="flex-1 sm:flex-none"
+                >
+                  <Trophy className="h-4 w-4" />
+                  Finalizar curso
+                </Button>
+              )}
 
               <Button
                 asChild
@@ -379,9 +454,16 @@ export function CoursePlayerView({
         <CardHeader className="space-y-3 pb-4">
           <div className="flex items-center justify-between gap-2">
             <CardTitle className="text-base">Aulas deste módulo</CardTitle>
-            <span className="text-xs font-semibold text-accent-foreground">
-              {courseProgressPct}%
-            </span>
+            {isModuleFinished ? (
+              <Badge variant="success">
+                <CheckCircle2 className="h-3 w-3" />
+                Concluído
+              </Badge>
+            ) : (
+              <span className="text-xs font-semibold text-accent-foreground">
+                {courseProgressPct}%
+              </span>
+            )}
           </div>
           <Progress value={courseProgressPct} />
           <p className="text-xs text-muted-foreground">
@@ -441,6 +523,47 @@ export function CoursePlayerView({
           })}
         </CardContent>
       </Card>
+
+      {/* Modal comemorativo ao clicar em "Finalizar curso" no último módulo */}
+      <Dialog open={finishModalOpen} onOpenChange={setFinishModalOpen}>
+        <DialogContent className="max-w-md text-center">
+          <DialogHeader className="items-center space-y-3">
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-success/40 bg-success/15 text-success shadow-[0_0_28px_rgba(16,185,129,0.28)]">
+              <Trophy className="h-8 w-8" />
+            </div>
+            <DialogTitle className="text-2xl">Curso finalizado!</DialogTitle>
+            <DialogDescription className="text-sm leading-relaxed">
+              Parabéns, <strong>{studentName}</strong>! O status da trilha{" "}
+              <strong className="text-foreground">{trailTitle}</strong> foi
+              atualizado automaticamente para <strong>Concluído</strong>.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-2.5 pt-2">
+            <CertificateDownloadButton
+              trailId={trailId}
+              trailTitle={trailTitle}
+              studentName={studentName}
+              lessonCount={trailLessonCount}
+              totalDurationSeconds={trailTotalDurationSeconds}
+              label="Emitir certificado (PDF)"
+              className="w-full"
+            />
+          </div>
+
+          <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-center">
+            <Button asChild variant="outline" className="w-full sm:w-auto">
+              <Link href="/certificados">
+                <Award className="h-4 w-4" />
+                Meus certificados
+              </Link>
+            </Button>
+            <Button asChild variant="ghost" className="w-full sm:w-auto">
+              <Link href="/trilhas">Voltar para trilhas</Link>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
